@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#05070d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>KRISENTEAM // TERMINAL</title>
+<style>
+  :root{
+    --bg:#05070d; --panel:#0a0e18; --line:rgba(120,150,210,0.16);
+    --amber:#ffb347; --green:#6effb0; --red:#ff3b3b; --cyan:#39e6ff;
+    --white:#eaf1ff; --mut:#7d92bd; --dim:#48577a; --blue:#3a6cff; --star:#ffd24a;
+    --mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;background:var(--bg);}
+  body{font-family:var(--sans);color:var(--white);overflow:hidden;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+    overscroll-behavior:none;user-select:none;-webkit-user-select:none;}
+  input,textarea{user-select:text;-webkit-user-select:text;}
+
+  #bg{position:fixed;inset:0;z-index:0;}
+  #scan{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.5;mix-blend-mode:overlay;
+    background:repeating-linear-gradient(to bottom,rgba(255,255,255,.04) 0,rgba(255,255,255,.04) 1px,transparent 2px,transparent 3px);}
+  #vig{position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 38%,transparent 40%,rgba(0,0,0,.55) 92%,rgba(0,0,0,.95) 100%);}
+
+  #app{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;
+    max-width:560px;margin:0 auto;}
+
+  /* ---------- HUD header ---------- */
+  header{flex:0 0 auto;padding:calc(env(safe-area-inset-top) + 12px) 18px 10px;
+    display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line);
+    background:linear-gradient(to bottom,rgba(8,12,22,.9),rgba(8,12,22,.4));}
+  #ringCv{width:74px;height:74px;flex:0 0 auto;}
+  .hud-meta{flex:1;min-width:0;}
+  .hud-title{font-family:var(--mono);font-size:11px;letter-spacing:.28em;color:var(--mut);text-transform:uppercase;}
+  .hud-kern{font-family:var(--mono);font-size:20px;letter-spacing:.12em;color:var(--star);margin-top:3px;
+    display:flex;align-items:baseline;gap:8px;}
+  .hud-kern b{font-weight:700;}
+  .hud-kern .of{color:var(--dim);font-size:14px;}
+  .hud-bar{height:3px;background:rgba(255,210,74,.12);border-radius:2px;margin-top:7px;overflow:hidden;}
+  .hud-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--star),#fff6d9);
+    box-shadow:0 0 8px var(--star);transition:width 1.1s cubic-bezier(.2,.8,.2,1);}
+  #sound{flex:0 0 auto;width:40px;height:40px;border:1px solid var(--line);border-radius:9px;
+    background:rgba(255,255,255,.02);color:var(--mut);font-size:16px;display:flex;align-items:center;justify-content:center;}
+
+  /* ---------- view ---------- */
+  main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:20px 18px 28px;}
+  main::-webkit-scrollbar{display:none;}
+  .view{animation:viewIn .5s cubic-bezier(.2,.8,.2,1);}
+  @keyframes viewIn{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:none;}}
+
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.34em;color:var(--mut);text-transform:uppercase;}
+  .bigcode{font-weight:800;font-size:clamp(40px,15vw,66px);line-height:.95;letter-spacing:.01em;
+    text-transform:uppercase;margin:6px 0 2px;}
+  .bigcode.gl{animation:gl .2s steps(2) 6;}
+  @keyframes gl{0%{text-shadow:2px 0 var(--red),-2px 0 var(--cyan);}50%{text-shadow:-2px 0 var(--red),2px 0 var(--cyan);}100%{text-shadow:none;}}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:16px;
+    position:relative;overflow:hidden;}
+  .card .tag{font-family:var(--mono);font-size:10px;letter-spacing:.26em;color:var(--mut);text-transform:uppercase;}
+  .scenario{font-size:clamp(17px,4.6vw,21px);line-height:1.5;font-weight:300;margin-top:10px;color:var(--white);}
+  .scenario b{font-weight:600;color:#fff;}
+  .ask{font-size:clamp(19px,5.4vw,25px);line-height:1.35;font-weight:600;margin-top:14px;color:var(--star);}
+
+  .hint{font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--mut);line-height:1.6;margin-top:6px;}
+
+  /* chips input */
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px;min-height:4px;}
+  .chip{display:inline-flex;align-items:center;gap:8px;background:rgba(57,230,255,.06);
+    border:1px solid rgba(57,230,255,.3);color:var(--white);border-radius:999px;
+    padding:9px 12px 9px 14px;font-size:15px;animation:chipIn .25s ease;max-width:100%;}
+  .chip.linked{background:rgba(255,210,74,.08);border-color:rgba(255,210,74,.5);}
+  .chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .chip .x{font-family:var(--mono);color:var(--mut);font-size:15px;line-height:1;padding:0 2px;}
+  .chip .mk{font-family:var(--mono);font-size:13px;color:var(--star);}
+  @keyframes chipIn{from{opacity:0;transform:scale(.85);}to{opacity:1;transform:none;}}
+
+  .inputrow{display:flex;gap:8px;margin-top:12px;}
+  .inputrow input{flex:1;min-width:0;background:rgba(255,255,255,.03);border:1px solid var(--line);
+    border-radius:11px;padding:15px 16px;color:#fff;font-size:16px;font-family:var(--sans);outline:none;
+    transition:border-color .2s;}
+  .inputrow input:focus{border-color:rgba(57,230,255,.55);}
+  .inputrow input::placeholder{color:var(--dim);}
+  .addbtn{flex:0 0 auto;width:54px;border:1px solid rgba(57,230,255,.4);background:rgba(57,230,255,.07);
+    color:var(--cyan);border-radius:11px;font-size:26px;font-weight:300;}
+  .addbtn:active{background:rgba(57,230,255,.18);}
+
+  .count{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--mut);margin-top:12px;text-transform:uppercase;}
+
+  /* primary button */
+  .btn{display:block;width:100%;margin-top:18px;border:none;border-radius:12px;
+    font-family:var(--mono);font-size:15px;letter-spacing:.22em;text-transform:uppercase;
+    padding:18px;cursor:pointer;transition:transform .1s,opacity .2s,box-shadow .3s;}
+  .btn:active{transform:scale(.985);}
+  .btn-go{background:var(--star);color:#1a1206;font-weight:700;box-shadow:0 0 0 rgba(255,210,74,0);
+    animation:gpulse 2.6s ease-in-out infinite;}
+  @keyframes gpulse{0%,100%{box-shadow:0 0 18px rgba(255,210,74,.25);}50%{box-shadow:0 0 40px rgba(255,210,74,.5);}}
+  .btn-go:disabled{background:rgba(255,255,255,.06);color:var(--dim);animation:none;box-shadow:none;}
+  .btn-ghost{background:rgba(255,255,255,.03);border:1px solid var(--line);color:var(--mut);}
+
+  /* analyzing terminal */
+  .term{font-family:var(--mono);font-size:13.5px;line-height:2;color:var(--mut);margin-top:8px;min-height:200px;}
+  .term .row{opacity:0;animation:rowIn .3s forwards;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  @keyframes rowIn{to{opacity:1;}}
+  .term .ok{color:var(--star);} .term .no{color:var(--dim);} .term .hd{color:var(--cyan);}
+  .pbar{height:4px;background:rgba(57,230,255,.12);border-radius:2px;overflow:hidden;margin-top:16px;}
+  .pbar i{display:block;height:100%;width:0;background:var(--cyan);box-shadow:0 0 8px var(--cyan);}
+
+  /* result */
+  .strength{margin-top:6px;}
+  .strength .lbl{font-family:var(--mono);font-size:11px;letter-spacing:.24em;color:var(--mut);text-transform:uppercase;display:flex;justify-content:space-between;}
+  .sbar{height:8px;border-radius:4px;background:rgba(255,255,255,.06);overflow:hidden;margin-top:8px;}
+  .sbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--star));transition:width 1s ease;}
+
+  .reveal{border:1px solid rgba(255,210,74,.35);background:
+    radial-gradient(120% 100% at 50% 0,rgba(255,210,74,.10),transparent 70%),var(--panel);
+    text-align:center;padding:26px 18px;}
+  .reveal .st{font-family:var(--mono);font-size:11px;letter-spacing:.3em;color:var(--green);text-transform:uppercase;}
+  .reveal .pt{font-weight:800;font-size:clamp(26px,7.6vw,38px);line-height:1.05;letter-spacing:.01em;
+    margin:12px 0 6px;color:#fff;text-transform:uppercase;
+    text-shadow:0 0 30px rgba(255,210,74,.4);animation:revIn .9s cubic-bezier(.2,.9,.2,1);}
+  @keyframes revIn{from{opacity:0;letter-spacing:.2em;filter:blur(6px);}to{opacity:1;filter:none;}}
+  .reveal .ln{font-size:16px;color:var(--mut);font-weight:300;}
+  .reveal .found{display:inline-block;margin-top:14px;font-family:var(--mono);font-size:12px;letter-spacing:.24em;
+    color:var(--star);border:1px solid rgba(255,210,74,.4);border-radius:999px;padding:8px 16px;text-transform:uppercase;}
+
+  .frags{margin-top:16px;}
+  .frags .h{font-family:var(--mono);font-size:11px;letter-spacing:.26em;color:var(--mut);text-transform:uppercase;margin-bottom:10px;}
+  .frag{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);}
+  .frag .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto;}
+  .frag.on .dot{background:var(--star);box-shadow:0 0 10px var(--star);}
+  .frag.off .dot{background:var(--dim);}
+  .frag .nm{font-family:var(--mono);font-size:14px;letter-spacing:.08em;}
+  .frag.on .nm{color:var(--white);} .frag.off .nm{color:var(--dim);}
+  .frag .tail{margin-left:auto;font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;}
+  .frag.on .tail{color:var(--star);} .frag.off .tail{color:var(--dim);}
+
+  /* hub */
+  .module{display:flex;align-items:center;gap:16px;padding:18px;margin-top:14px;border-radius:14px;
+    border:1px solid var(--line);background:var(--panel);transition:transform .1s,border-color .3s;position:relative;overflow:hidden;}
+  .module.ready{border-color:rgba(255,210,74,.4);}
+  .module.ready::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--star);box-shadow:0 0 12px var(--star);}
+  .module.ready:active{transform:scale(.99);}
+  .module.locked{opacity:.45;}
+  .module .no{font-family:var(--mono);font-size:13px;color:var(--mut);letter-spacing:.1em;flex:0 0 auto;width:26px;}
+  .module .body{flex:1;min-width:0;}
+  .module .code{font-weight:700;font-size:20px;letter-spacing:.04em;text-transform:uppercase;}
+  .module .sub{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--mut);text-transform:uppercase;margin-top:3px;}
+  .module .stat{flex:0 0 auto;font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;}
+  .module.done .stat{color:var(--green);} .module.ready .stat{color:var(--star);} .module.locked .stat{color:var(--dim);}
+  .module .arrow{flex:0 0 auto;color:var(--star);font-size:20px;}
+
+  /* reconnect / boot */
+  .boot{font-family:var(--mono);font-size:14px;line-height:2.1;color:var(--mut);letter-spacing:.05em;}
+  .boot .l{opacity:0;}
+  .boot .l.show{opacity:1;}
+  .boot .ok{color:var(--green);} .boot .er{color:var(--red);} .boot .dm{color:var(--dim);}
+
+  /* ---- crisis engine: resources ---- */
+  .resbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 4px;}
+  .resbar.big{margin-top:16px;}
+  .r{position:relative;font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--mut);
+    background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;
+    padding:9px 13px;display:flex;align-items:center;gap:7px;transition:border-color .3s,color .3s;}
+  .r b{color:#fff;font-size:16px;font-weight:700;letter-spacing:.02em;}
+  .r .ri{opacity:.85;}
+  .r .rl{opacity:.55;font-size:10px;letter-spacing:.16em;}
+  .r.low{border-color:rgba(255,59,59,.5);color:var(--red);}
+  .r.low b{color:var(--red);}
+  .r.bump b{animation:bump .55s ease;}
+  .r .dl{position:absolute;top:-12px;right:8px;font-family:var(--mono);font-size:13px;color:var(--red);
+    text-shadow:0 0 8px rgba(0,0,0,.9);animation:dlUp 1.3s ease forwards;}
+  @keyframes bump{0%,100%{transform:scale(1);}40%{transform:scale(1.32);}}
+  @keyframes dlUp{0%{opacity:0;transform:translateY(8px);}25%{opacity:1;}100%{opacity:0;transform:translateY(-12px);}}
+
+  /* ---- choices ---- */
+  .situ{border-color:rgba(57,230,255,.22);}
+  .choice{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;padding:17px 18px;margin-top:12px;transition:transform .1s,border-color .2s;}
+  .choice:active{transform:scale(.99);border-color:rgba(255,210,74,.5);}
+  .cl{font-size:18px;font-weight:600;color:#fff;line-height:1.3;}
+  .cd{font-family:var(--mono);font-size:12px;color:var(--mut);letter-spacing:.06em;margin-top:4px;}
+  .costs{margin-top:11px;display:flex;gap:8px;flex-wrap:wrap;}
+  .cc{font-family:var(--mono);font-size:12px;letter-spacing:.04em;color:var(--red);
+    border:1px solid rgba(255,59,59,.32);border-radius:7px;padding:4px 9px;background:rgba(255,59,59,.06);}
+  .cc.free{color:var(--green);border-color:rgba(110,255,176,.3);background:rgba(110,255,176,.05);}
+  .cc.gain{color:var(--green);border-color:rgba(110,255,176,.4);background:rgba(110,255,176,.07);}
+  .dl.up{color:var(--green);}
+  .reveal-count{font-family:var(--mono);font-size:12px;letter-spacing:.26em;color:var(--star);text-transform:uppercase;
+    text-align:center;margin-top:18px;margin-bottom:-4px;}
+
+  /* ---- consequence ---- */
+  .conseq{border-color:rgba(255,179,71,.35);
+    background:radial-gradient(130% 100% at 0 0,rgba(255,179,71,.08),transparent 60%),var(--panel);}
+  .conseq .scenario{font-weight:400;}
+
+  /* ---- outcome / bilanz ---- */
+  .outcome{text-align:center;padding:26px 18px;}
+  .outcome.ok{border-color:rgba(110,255,176,.35);
+    background:radial-gradient(130% 100% at 50% 0,rgba(110,255,176,.07),transparent 70%),var(--panel);}
+  .outcome.bad{border-color:rgba(255,59,59,.42);
+    background:radial-gradient(130% 100% at 50% 0,rgba(255,59,59,.10),transparent 70%),var(--panel);}
+  .outcome .st{font-family:var(--mono);font-size:11px;letter-spacing:.3em;text-transform:uppercase;}
+  .outcome.ok .st{color:var(--green);} .outcome.bad .st{color:var(--red);}
+  .outcome .ot{font-weight:800;font-size:clamp(26px,7.4vw,38px);text-transform:uppercase;line-height:1.05;
+    margin:12px 0 10px;color:#fff;animation:revIn .8s cubic-bezier(.2,.9,.2,1);}
+  .outcome .oln{font-size:16px;line-height:1.55;color:var(--mut);font-weight:300;}
+
+  /* reconstruct overlay */
+  #recon{position:fixed;inset:0;z-index:50;background:rgba(3,5,10,.86);backdrop-filter:blur(3px);
+    display:none;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center;}
+  #recon.on{display:flex;animation:viewIn .4s ease;}
+  #reconCv{width:min(70vw,300px);height:min(70vw,300px);}
+  #recon .msg{font-family:var(--mono);font-size:12px;letter-spacing:.3em;color:var(--star);text-transform:uppercase;margin-top:18px;
+    opacity:0;transition:opacity .6s;}
+  #recon .msg.show{opacity:1;}
+
+  .center{text-align:center;}
+  .spacer{height:8px;}
+  .lead{font-size:18px;line-height:1.6;font-weight:300;color:var(--mut);margin-top:14px;}
+  .lead b{color:#fff;font-weight:600;}
+
+  /* HUD team name */
+  #hudTeam{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--star);text-transform:uppercase;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #ringCv{cursor:pointer;}
+
+  /* connect / onboarding */
+  .qrwrap{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:12px;}
+  #qr{width:210px;height:210px;max-width:62vw;max-height:62vw;background:#fff;border-radius:12px;
+    image-rendering:pixelated;image-rendering:crisp-edges;}
+  .qrcap{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--mut);text-transform:uppercase;}
+  .urlbox{font-family:var(--mono);font-size:12px;color:var(--cyan);word-break:break-all;text-align:center;
+    background:rgba(57,230,255,.06);border:1px solid rgba(57,230,255,.25);border-radius:9px;padding:9px 12px;user-select:all;-webkit-user-select:all;}
+  .field{margin-top:14px;}
+  .field label{font-family:var(--mono);font-size:11px;letter-spacing:.24em;color:var(--mut);text-transform:uppercase;display:block;margin-bottom:8px;}
+  .field input{width:100%;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;
+    padding:16px;color:#fff;font-size:17px;font-family:var(--sans);outline:none;transition:border-color .2s;}
+  .field input:focus{border-color:rgba(255,210,74,.5);}
+  .field input::placeholder{color:var(--dim);}
+  .constatus{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);
+    text-align:center;margin-top:16px;min-height:18px;}
+  .constatus .ok{color:var(--green);}
+  /* team picker */
+  .pick-h{font-family:var(--mono);font-size:12px;letter-spacing:.24em;color:var(--mut);text-transform:uppercase;
+    margin:22px 0 12px;text-align:center;}
+  .teamgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+  .teambtn{padding:18px 6px;border:1px solid rgba(255,210,74,.4);background:rgba(255,210,74,.05);color:var(--star);
+    border-radius:12px;font-family:var(--mono);font-size:14px;letter-spacing:.06em;text-transform:uppercase;min-height:60px;
+    transition:transform .1s,background .15s;}
+  .teambtn:active{transform:scale(.97);background:var(--star);color:#1a1206;}
+  .tcount{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px;
+    padding:13px 14px;border:1px dashed var(--line);border-radius:12px;}
+  .tcl{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--dim);text-transform:uppercase;line-height:1.5;}
+  .tcstep{display:flex;align-items:center;gap:12px;flex:0 0 auto;}
+  .tcstep b{font-size:22px;color:var(--white);min-width:30px;text-align:center;}
+  .tcb{width:44px;height:44px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--white);
+    border-radius:10px;font-size:22px;line-height:1;}
+  .tcb:active{background:rgba(255,255,255,.14);}
+
+  /* teacher overlay */
+  #teacher{position:fixed;inset:0;z-index:70;background:rgba(4,6,12,.97);backdrop-filter:blur(4px);
+    display:none;flex-direction:column;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px);
+    overflow-y:auto;-webkit-overflow-scrolling:touch;max-width:560px;margin:0 auto;}
+  #teacher.on{display:flex;animation:viewIn .3s ease;}
+  .tc-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,45,45,.3);padding-bottom:12px;}
+  .tc-title{font-family:var(--mono);font-size:13px;letter-spacing:.24em;color:var(--red);text-transform:uppercase;}
+  .tc-x{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.03);color:var(--white);font-size:18px;}
+  .tc-stat{display:flex;gap:8px;margin-top:16px;}
+  .tc-stat .b{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 8px;text-align:center;}
+  .tc-stat .v{font-size:24px;font-weight:700;color:var(--star);line-height:1;}
+  .tc-stat .l{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--mut);text-transform:uppercase;margin-top:6px;}
+  .tc-section{font-family:var(--mono);font-size:11px;letter-spacing:.22em;color:var(--mut);text-transform:uppercase;margin:22px 0 2px;}
+  .tc-m{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;margin-top:10px;background:var(--panel);flex-wrap:wrap;}
+  .tc-m .code{font-weight:700;font-size:16px;min-width:96px;}
+  .tc-m .st{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);}
+  .tc-m.done .st{color:var(--green);} .tc-m.ready .st{color:var(--star);}
+  .tc-btns{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap;}
+  .tc-btn{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;
+    border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--white);border-radius:8px;padding:10px 11px;min-height:40px;}
+  .tc-btn:active{background:rgba(255,255,255,.12);}
+  .tc-btn.warn{border-color:rgba(255,179,71,.4);color:var(--amber);}
+  .tc-btn.danger{border-color:rgba(255,45,45,.45);color:var(--red);}
+  .tc-wide{display:block;width:100%;margin-top:10px;padding:16px;border-radius:11px;font-family:var(--mono);
+    letter-spacing:.16em;text-transform:uppercase;font-size:13px;}
+
+  /* finale */
+  #finale{position:fixed;inset:0;z-index:80;background:#02030a;display:none;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;padding:8vw;overflow:hidden;}
+  #finale.on{display:flex;}
+  #finaleCv{position:absolute;inset:0;width:100%;height:100%;opacity:.45;pointer-events:none;}
+  .fin-wrap{position:relative;z-index:1;max-width:560px;width:100%;}
+  .fin-line{font-family:var(--mono);letter-spacing:.3em;text-transform:uppercase;color:var(--green);
+    font-size:clamp(13px,3.6vw,18px);opacity:0;transition:opacity 1.2s ease;margin:7px 0;}
+  .fin-big{font-family:var(--sans);font-weight:800;letter-spacing:.02em;font-size:clamp(24px,6.6vw,46px);
+    line-height:1.06;color:#fff;opacity:0;transition:opacity 1.4s ease;text-transform:uppercase;
+    text-shadow:0 0 40px rgba(255,210,74,.4);margin:8px 0;word-break:normal;overflow-wrap:break-word;}
+  .fin-text{font-size:clamp(18px,5vw,25px);font-weight:300;line-height:1.5;color:var(--white);opacity:0;
+    transition:opacity 1.6s ease;margin-top:22px;}
+  .fin-text b{font-weight:600;color:var(--star);}
+  .fin-cta{display:inline-block;margin-top:30px;font-family:var(--mono);letter-spacing:.28em;text-transform:uppercase;
+    font-size:clamp(15px,4.4vw,20px);color:var(--star);border:1px solid rgba(255,210,74,.5);border-radius:4px;
+    padding:16px 26px;opacity:0;transition:opacity 1.6s ease;cursor:pointer;}
+  .fin-cta.fin-on{animation:gpulse 2.6s ease-in-out infinite;}
+  .fin-foot{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 14px);left:0;right:0;z-index:1;
+    font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:#3a4866;text-transform:uppercase;
+    opacity:0;transition:opacity 1s;padding:0 8vw;}
+  .fin-on{opacity:1!important;}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="scan"></div><div id="vig"></div>
+
+<div id="app">
+  <header>
+    <canvas id="ringCv" width="148" height="148" aria-label="Logo"></canvas>
+    <div class="hud-meta">
+      <div class="hud-title" id="hudTeam">KRISENTEAM</div>
+      <div class="hud-kern"><b id="kernN">0</b><span class="of">/ 12 Sterne</span></div>
+      <div class="hud-bar"><i id="kernBar"></i></div>
+    </div>
+    <button id="sound" aria-label="Ton">♪</button>
+  </header>
+  <main id="view"></main>
+</div>
+
+<div id="recon">
+  <canvas id="reconCv" width="600" height="600"></canvas>
+  <div class="msg" id="reconMsg"></div>
+</div>
+
+<div id="teacher"></div>
+<div id="finale"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   KRISENTEAM // TERMINAL  — Teil 2 (mobil) · Fortsetzung des Intros
+   Single file · offline · Vanilla JS · Touch
+   ===================================================================== */
+
+/* --------------------------- MISSION DATA ---------------------------
+   Jede Mission ist eine erlebte Krise:
+   Ausgangslage → Zeitdruck/knappe Ressourcen → Entscheidung (mit Kosten)
+   → Konsequenz → Bilanz (Scheitern möglich) → Erkenntnis → Stern.
+   --------------------------------------------------------------------- */
+const MISSIONS = [
+  /* ===== 01 · REISE ===== */
+  { no:"01", code:"REISE",
+    intro:{ lage:`Morgen früh besucht ihr das <b>Europäische Parlament</b> in Straßburg. Doch ohne offene Grenzen liegen zwischen euch und der Stadt jetzt <b>drei Grenzübergänge</b>. Die Führung beginnt um <b>09:00 Uhr</b>.`,
+            ziel:`Noch rund 3 Stunden Fahrt. Drei Grenzen. Jede kann euch aufhalten.` },
+    res:[ {key:"zeit",label:"PUFFER",icon:"⏱",start:150,suffix:" MIN",warn:30},
+          {key:"geld",label:"KASSE",icon:"€",start:150,suffix:" €",warn:30} ],
+    beats:[
+      { t:`<b>Grenze 1.</b> Schlagbaum, 2 km Rückstau — jedes Fahrzeug wird einzeln kontrolliert.`, choices:[
+        { l:"Brav anstellen", d:"sicher, aber zäh", cost:{zeit:-70}, out:`Ihr steht. Und steht. 70 Minuten eures Puffers — einfach verdampft.` },
+        { l:"Umweg über einen kleinen Übergang", d:"riskant, kaum kontrolliert", cost:{zeit:-30}, out:`Schmale Landstraße, niemand hält euch auf. Nur −30 Min. Diesmal Glück gehabt.`, flags:["umweg"] },
+        { l:"Den Busfahrer vordrängeln lassen", d:"dreist", cost:{zeit:-100}, out:`Ein Zöllner winkt euch zur Extra-Kontrolle. Koffer raus, alles auf. −100 Min.` },
+      ]},
+      { t:`<b>Grenze 2.</b> Kontrolle. <b>Léo</b> aus eurer französischen Partnerklasse hat nur seinen Schülerausweis dabei — der reicht jetzt nicht mehr.`, choices:[
+        { l:"Alle warten — die Schule faxt ein Dokument", cost:{zeit:-55}, out:`Fast eine Stunde am Schlagbaum, während ein Fax durchtröpfelt.` },
+        { l:"Léo bleibt allein zurück", d:"spart Zeit …", cost:{zeit:0}, out:`Die Gruppe wird getrennt. Léo verpasst den halben Parlamentsbesuch.`, flags:["getrennt"] },
+        { l:"Diskutieren, auf Kulanz hoffen", cost:{zeit:-30}, out:`Zähes Hin und Her. Ausnahmsweise: ja. −30 Min und ein paar Nerven.` },
+      ]},
+      { t:`<b>Grenze 3.</b> Kurz vor Straßburg: Mautschranke, und euch fehlt die richtige Vignette für die letzte Strecke.`, choices:[
+        { l:"Vignette vor Ort kaufen", d:"−60 € aus der Kasse", cost:{geld:-60}, out:`Teuer. Aber ihr fahrt durch.` },
+        { l:"Ohne fahren und hoffen", d:"frech", cost:{}, out:`Ihr kommt durch — der Strafzettel kommt später an die Schule.`, flags:["strafe"] },
+        { l:"Langer mautfreier Umweg", d:"kostet Zeit", cost:{zeit:-45}, out:`Über Dörfer und Ampeln. Spart Geld, frisst Zeit: −45 Min.` },
+      ]},
+    ],
+    settle:{ strafe:{geld:-80} },
+    flagNotes:{ getrennt:"Léo hat den halben Parlamentsbesuch an der Grenze verpasst.", strafe:"Der Bußgeldbescheid ging später an die Schule: −80 €.", umweg:"Der Umweg war Glücksache — er hätte auch schiefgehen können." },
+    outcome:{ evalKey:"zeit", tiers:[
+      {min:30,  title:"GERADE NOCH",       text:`Ihr erreicht das Parlament fast Punkt 09:00. Geschafft — mit hochrotem Kopf.`},
+      {min:1,   title:"IN LETZTER SEKUNDE", text:`Die Führung beginnt schon, als ihr durch die Sicherheitskontrolle hetzt. Knapper geht es nicht.`},
+      {min:-9999,title:"ZU SPÄT",          text:`09:25 Uhr. Euer Zeitfenster im Parlament ist vergeben. Ihr steht draußen vor dem Gebäude.`, tone:"bad"},
+    ]},
+    reflectQ:`Bevor das System antwortet — in einem Satz: <b>Was hat euch auf dem Weg ins Parlament am meisten aufgehalten?</b>`,
+    erkenntnis:`Drei Grenzen auf einer einzigen Fahrt nach Straßburg. Schlangen, Pässe, Mauten. Sonst merkt ihr davon nichts — ihr fahrt einfach durch. Genau das ist offene Grenze.`,
+    status:"TEILWEISE REKONSTRUIERT",
+    fragments:[
+      { title:"OFFENE GRENZEN",          line:"Über die Grenze — ohne anzuhalten." },
+      { title:"FREIZÜGIGKEIT",           line:"Ein Ausweis genügt. Kein Visum, kein Antrag." },
+      { title:"GEMEINSAMER VERKEHRSRAUM", line:"Eine Fahrt statt drei Mautsysteme." },
+    ] },
+
+  /* ===== 02 · SIGNAL ===== */
+  { no:"02", code:"SIGNAL",
+    intro:{ lage:`Eure Gruppe hat sich in Straßburg getrennt: zwei am <b>Münster</b>, drei beim <b>Parlament</b>, vier in der <b>Petite France</b>. Plötzlich kommen eure Nachrichten im Klassenchat nicht mehr an.`,
+            ziel:`In 30 Minuten müsst ihr alle am Parlament sein. Akku: 45 %. Guthaben: 30 €.` },
+    res:[ {key:"guthaben",label:"GUTHABEN",icon:"€",start:30,suffix:" €",warn:8},
+          {key:"akku",label:"AKKU",icon:"▮",start:45,suffix:" %",warn:15} ],
+    beats:[
+      { t:`Der Klassenchat lädt nicht mehr. Eure Gruppe steht ratlos am <b>Münster</b>.`, choices:[
+        { l:"Mobile Daten an, Nachricht schicken", d:"Roaming-Daten", cost:{guthaben:-12,akku:-8}, out:`Die Nachricht geht raus. 12 € für ein paar Sekunden Internet in Straßburg. Ernsthaft.` },
+        { l:"Zu Fuß zum Parlament laufen", d:"spart Geld", cost:{akku:-5}, out:`Quer durch die Altstadt. 20 Minuten — und keine Ahnung, ob die anderen auch kommen.` },
+      ]},
+      { t:`Die Gruppe am <b>Parlament</b> ruft an: Der Treffpunkt hat sich geändert.`, choices:[
+        { l:"Rangehen", d:"Auslandsgespräch", cost:{guthaben:-9,akku:-6}, out:`Drei Minuten reden: 9 €. Telefonieren wie früher — teuer.` },
+        { l:"Auflegen, kurze Auslands-SMS", cost:{guthaben:-4,akku:-2}, out:`Auch jede SMS ins Ausland kostet extra. 4 € für drei Zeilen.` },
+      ]},
+      { t:`Eine Schülerin in der <b>Petite France</b> findet allein nicht zum Parlament. Akku 15 %.`, choices:[
+        { l:"Ihr per Daten den Standort schicken", d:"Daten", cost:{guthaben:-10,akku:-7}, out:`Geht gerade noch. Guthaben fast leer.` },
+        { l:"Sie soll Passanten fragen", cost:{akku:-3}, out:`„Le Parlement?" Mit Händen und Füßen. Es dauert — und sie kommt zu spät.`, flags:["spät"] },
+      ]},
+    ],
+    flagNotes:{ "spät":"Eine aus der Gruppe kam deutlich zu spät am Parlament an." },
+    outcome:{ evalKey:"guthaben", tiers:[
+      {min:9,   title:"ZUSAMMENGEFUNDEN",    text:`Am Ende steht ihr vollzählig vorm Parlament. Aber euer Guthaben ist halbiert — fürs simple Sich-Finden.`},
+      {min:0,   title:"AUF DER LETZTEN RILLE", text:`Letzter Cent, letztes Prozent. Alle da — gerade so.`},
+      {min:-9999,title:"FUNKSTILLE",          text:`Guthaben leer, zwei Handys tot. Eine Schülerin taucht 20 Minuten zu spät auf — die Lehrkräfte sind in heller Sorge.`, tone:"bad"},
+    ]},
+    reflectQ:`Ein Satz: <b>Warum war es in Straßburg plötzlich so schwer, einfach in Kontakt zu bleiben?</b>`,
+    erkenntnis:`Ein paar hundert Meter zwischen Münster, Petite France und Parlament — und der Klassenchat wird zur Kostenfalle. Daheim schreibt ihr ohne nachzudenken. Hier wurde jede Nachricht zur Entscheidung.`,
+    status:"TEILWEISE REKONSTRUIERT",
+    fragments:[
+      { title:"ROAMING OHNE AUFPREIS",  line:"Schreiben und surfen wie zu Hause — auch in Straßburg." },
+      { title:"DIGITALE ZUSAMMENARBEIT", line:"Ein Chat, der über Grenzen hinweg einfach funktioniert." },
+    ] },
+
+  /* ===== 03 · GELD ===== */
+  { no:"03", code:"GELD",
+    intro:{ lage:`Heute Abend wollt ihr in Straßburg gemeinsam essen gehen. Das Restaurant am <b>Quai</b> nimmt nur Franc — ihr habt Euro. Und die <b>Wechselstube schließt in 15 Minuten</b>.`,
+            ziel:`Hunger habt ihr alle. Und die Uhr läuft.` },
+    res:[ {key:"zeit",label:"BIS ZU",icon:"⏱",start:15,suffix:" MIN",warn:4},
+          {key:"geld",label:"WERT",icon:"€",start:50,suffix:" €",warn:15} ],
+    beats:[
+      { t:`Vor der <b>Wechselstube</b> eine Schlange. 8 % Gebühr nimmt sie trotzdem — und sie schließt gleich.`, choices:[
+        { l:"Anstellen und wechseln", d:"schnell", cost:{zeit:-8,geld:-6}, out:`Gerade noch drangekommen. Aus 50 werden 44 — 6 € futsch, nur fürs Tauschen.` },
+        { l:"Zum Geldautomaten zwei Straßen weiter rennen", d:"vielleicht billiger", cost:{zeit:-10,geld:-3}, out:`Hin und zurück gehetzt. Auch der Automat nimmt eine Auslandsgebühr.` },
+      ]},
+      { t:`Léo und eine Mitschülerin haben noch <b>andere Währungen</b> und wollen mitkommen.`, choices:[
+        { l:"Alles zusammenlegen, einmal tauschen", cost:{zeit:-4,geld:-4}, out:`Drei Währungen zu einer. Noch mehr Gebühr.` },
+        { l:"Jeder wechselt selbst", cost:{zeit:-7}, out:`Drei Vorgänge, Kopfrechnen — und die Wechselstube wird langsam unruhig.` },
+      ]},
+      { t:`Im Restaurant: Rechnung 32,50. Der Kellner rechnet zu <b>seinem</b> Kurs um.`, choices:[
+        { l:"Zähneknirschend zahlen", cost:{geld:-5}, out:`Sein Kurs, seine Regeln. Wieder ein paar Euro weniger.` },
+        { l:"Diskutieren und feilschen", cost:{zeit:-3,geld:-2}, out:`Bringt wenig — und es wird immer später.` },
+      ]},
+    ],
+    outcome:{ evalKey:"zeit", tiers:[
+      {min:4,   title:"PÜNKTLICH GEGESSEN",  text:`Ihr schafft es rechtzeitig und sitzt gemeinsam am Quai. Von 50 € wurde echtes Essen — der Rest verdunstete in Gebühren.`},
+      {min:0,   title:"IN LETZTER MINUTE",   text:`Die Wechselstube macht direkt hinter euch zu. Knapp gerettet — und ärmer.`},
+      {min:-9999,title:"ZU SPÄT",            text:`Die Wechselstube ist zu. Ohne Franc kein Restaurant. Ihr holt euch Brot vom Supermarkt und esst getrennt im Quartier.`, tone:"bad"},
+    ]},
+    reflectQ:`Ein Satz: <b>Wohin ist euer Geld verschwunden — ganz ohne dass ihr etwas Schönes gekauft hättet?</b>`,
+    erkenntnis:`Ein gemeinsamer Abend in Straßburg — und die halbe Zeit rennt ihr zur Wechselstube, statt am Tisch zu sitzen. Ein gemeinsames Geld heißt: einfach bestellen und essen.`,
+    status:"TEILWEISE REKONSTRUIERT",
+    fragments:[
+      { title:"DER EURO",        line:"Abendessen in Straßburg, gezahlt wie daheim." },
+      { title:"DER BINNENMARKT", line:"Ein Preis, eine Währung — keine Wechselstube." },
+    ] },
+
+  /* ===== 04 · KAUFEN ===== */
+  { no:"04", code:"KAUFEN",
+    intro:{ lage:`Für eure <b>Abschlussfeier</b> habt ihr 50 T-Shirts aus einem anderen europäischen Land bestellt — 200 € aus der Klassenkasse. Die Lieferung kommt <b>mangelhaft</b> an: verwaschene Drucke, falsche Größen. Die Feier ist in <b>drei Tagen</b>.`,
+            ziel:`Ihr wollt euer Recht — und tragbare Shirts. Die Zeit drängt.` },
+    res:[ {key:"geld",label:"ZURÜCK",icon:"€",start:0,suffix:" €",warn:-1},
+          {key:"nerven",label:"NERVEN",icon:"◆",start:100,suffix:" %",warn:25} ],
+    beats:[
+      { t:`Die Shirts sind unbrauchbar — und die Feier ist in drei Tagen. Euer erster Zug?`, choices:[
+        { l:"Auf EU-Verbraucherrecht pochen, Ersatz fordern", cost:{nerven:-20}, out:`Antwort: „Auslandsbestellung — kein Umtausch." Ohne gemeinsame Regeln zieht euer Recht nicht.` },
+        { l:"Geld zurückverlangen", cost:{nerven:-20}, out:`„Rücksendung ins Ausland auf eigene Kosten." Allein das Porto frisst die Hälfte des Werts.` },
+        { l:"Sofort aufgeben, selbst improvisieren", d:"aufgeben", cost:{nerven:-25}, out:`200 € der Klassenkasse abgeschrieben. Ihr bemalt am Ende billige Shirts von Hand.`, flags:["aufgegeben"], end:true },
+      ]},
+      { t:`Der Shop bietet <b>30 €</b> „Kulanz" — gegen Verzicht auf alles Weitere.`, choices:[
+        { l:"Annehmen", cost:{geld:30}, out:`30 € zurück. Der große Rest der 200 € ist weg. Wenigstens etwas.`, end:true },
+        { l:"Auf vollem Recht bestehen", cost:{nerven:-35}, out:`Tagelanges Hin und Her, Standard-Mails, nie ein Mensch. Die Feier rückt näher.` },
+      ]},
+      { t:`Trotzdem braucht ihr Shirts. Am <b>Straßburger Markt</b> gibt es billige — ohne EU-Prüfzeichen.`, choices:[
+        { l:"Billige Markt-Shirts kaufen", d:"riskant", cost:{nerven:-20}, out:`Beim ersten Waschen verlaufen die Farben, einer bekommt vom Stoff Ausschlag. Wer haftet? Niemand.`, flags:["unsicher"] },
+        { l:"Geprüfte Shirts mit Siegel kaufen", d:"sicher", cost:{nerven:-10}, out:`Etwas teurer, aber geprüft — keine bösen Überraschungen am Festtag.`, flags:["sicher"] },
+        { l:"Bei den mangelhaften bleiben", cost:{nerven:-15}, out:`Verwaschene Drucke und schiefe Größen auf der Abschlussfeier. Na ja.` },
+      ]},
+    ],
+    flagNotes:{ aufgegeben:"200 € der Klassenkasse einfach abgeschrieben.", unsicher:"Die ungeprüften Shirts waren ein Reinfall — und vielleicht gesundheitsschädlich.", sicher:"Mit Prüfsiegel wart ihr auf der sicheren Seite." },
+    outcome:{ evalKey:"nerven", tiers:[
+      {min:50,  title:"GEFASST GEBLIEBEN", text:`Ihr habt Zeit und Nerven verloren — aber die Feier gerettet. Geld zurück? Kaum.`},
+      {min:1,   title:"ENTNERVT",          text:`Tagelanges Hin und Her, am Ende ein Achselzucken vom Shop. Ihr seid durch.`},
+      {min:-9999,title:"AUFGERIEBEN",       text:`Ihr habt aufgegeben — Geld weg, Nerven hin, und das Gefühl, dass euch über die Grenze hinweg niemand schützt.`, tone:"bad"},
+    ]},
+    reflectQ:`Ein Satz: <b>Was hätte euch geholfen, als der Shop im Ausland einfach „nein" sagte?</b>`,
+    erkenntnis:`50 Shirts für die Abschlussfeier, im Ausland bestellt — und plötzlich gilt euer Recht nicht und niemand bürgt für die Qualität. Gemeinsame Regeln heißen: gekauft ist gekauft, egal in welchem Land.`,
+    status:"TEILWEISE REKONSTRUIERT",
+    fragments:[
+      { title:"GLEICHE VERBRAUCHERRECHTE", line:"Im Ausland bestellt — geschützt wie daheim." },
+      { title:"PRODUKTSICHERHEIT",         line:"Gleiche Prüfzeichen — vom Shirt bis zum Ladegerät." },
+    ] },
+
+  /* ===== 05 · AUSTAUSCH ===== */
+  { no:"05", code:"AUSTAUSCH",
+    intro:{ lage:`Heute sitzen in eurer Gruppe Jugendliche aus <b>Österreich und Deutschland</b> gemeinsam in Straßburg — mit eurer französischen Partnerklasse. Ohne gemeinsames Europa dürfte es dieses Programm <b>morgen nicht mehr geben</b>.`,
+            ziel:`Ihr wollt, dass so etwas weiter möglich ist. Aber wer macht es möglich? Budget: 600 €.` },
+    res:[ {key:"geld",label:"BUDGET",icon:"€",start:600,suffix:" €",warn:120},
+          {key:"mut",label:"MOTIVATION",icon:"★",start:100,suffix:" %",warn:30} ],
+    beats:[
+      { t:`Du willst Léo und seine Klasse nächstes Jahr in Frankreich besuchen — drei Wochen Austausch. Ohne Programm brauchst du <b>Aufenthaltspapiere</b>: 8 Wochen, 90 €.`, choices:[
+        { l:"Beantragen und warten", cost:{geld:-90}, out:`90 € und 8 Wochen Bürokratie — für drei Wochen Austausch.` },
+        { l:"Heimlich ohne Papiere fahren", d:"riskant", cost:{mut:-10}, out:`Ständig die Angst, zurückgeschickt zu werden.`, flags:["illegal"] },
+      ]},
+      { t:`Wird der Austausch zu Hause <b>als Schulzeit anerkannt</b>? Ohne gemeinsame Regeln garantiert es niemand.`, choices:[
+        { l:"Risiko eingehen", cost:{mut:-15}, out:`Vielleicht musst du den verpassten Stoff komplett nachholen. Keiner weiß es.` },
+        { l:"Teuren Privatlehrer zur Absicherung zahlen", cost:{geld:-180}, out:`Sicherer — aber das Budget blutet.` },
+      ]},
+      { t:`Und diese Reise selbst — die Begegnung mit Léos Klasse, der Besuch im <b>Parlament</b> — lief über ein europäisches Jugendprogramm. Ohne Europa: Wer zahlt, wer organisiert das?`, choices:[
+        { l:"Jede Schule zahlt allein", d:"teuer", cost:{geld:-380}, out:`Ohne Förderung kostet so eine Fahrt ein Vermögen. Die meisten Klassen fahren gar nicht erst los.` },
+        { l:"Nur wer es sich leisten kann, fährt mit", cost:{mut:-25}, out:`Die Hälfte eurer Klasse müsste daheimbleiben. Die Gruppe zerfällt.` },
+        { l:"Die Begegnung ganz absagen", d:"aufgeben", cost:{mut:-60}, out:`Aus dem Wiedersehen mit Léo wird nie etwas. Ein Kontakt im Handy, mehr nicht.`, flags:["aufgegeben"], end:true },
+      ]},
+    ],
+    flagNotes:{ illegal:"Die ganze Zeit mit der Angst, entdeckt zu werden.", aufgegeben:"Aus dem Wiedersehen mit Léos Klasse wurde nie etwas." },
+    outcome:{ evalKey:"geld", tiers:[
+      {min:1,    title:"ES GEHT — GERADE SO",  text:`Mit letztem Geld und viel Glück klappt es. Aber dein Konto ist leer und alles hing an einem seidenen Faden.`},
+      {min:-380, title:"NUR AUF DEM PAPIER",   text:`Rechnerisch geht es sich nicht aus. Der Austausch bleibt eine Idee im Gruppenchat.`},
+      {min:-9999,title:"VERSCHOBEN. WIEDER.",  text:`Irgendwann hört ihr auf, davon zu reden. Manche Türen gehen einfach nie auf.`, tone:"bad"},
+    ]},
+    reflectQ:`Letzter Eintrag — in einem Satz: <b>Was hätte aus eurer Begegnung mit Léos Klasse ein selbstverständliches Programm gemacht?</b>`,
+    erkenntnis:`Österreicher, Deutsche und Franzosen, gemeinsam in Straßburg — diese Begegnung, der Besuch im Parlament, die ganze Reise: All das gibt es nur, weil Europa Jugendliche zusammenbringt und es bezahlbar macht. Und drinnen im Parlament sitzt jemand, der genau eure Stimme vertritt.`,
+    status:"LETZTES FRAGMENT",
+    fragments:[
+      { title:"ERASMUS & AUSTAUSCH",   line:"Lernen und reisen, wo ihr wollt — gefördert." },
+      { title:"JUGENDPROGRAMME",       line:"Genau diese Reise. Möglich gemacht von Europa." },
+      { title:"ZUSAMMENARBEIT & STIMME", line:"Im Parlament in Straßburg wird mit eurer Stimme entschieden." },
+    ] },
+];
+// Order in which the 12 stars relight (spreads across the crown, then fills the gaps)
+const STAR_FILL = [0,6,3,9,1,7,4,10,2,8,5,11];
+let EXTRA = new Set();            // stars lit mid-animation, before commit
+function missionStars(i){ let o=0; for(let k=0;k<i;k++) o+=MISSIONS[k].fragments.length; return STAR_FILL.slice(o,o+MISSIONS[i].fragments.length); }
+function totalLit(){ let n=0; ST.done.forEach(i=>n+=MISSIONS[i].fragments.length); return n; }
+
+/* --------------------------- STATE --------------------------- */
+const SAVE="europa_terminal_v2";
+let ST = load();
+function load(){
+  let s=null; try{s=JSON.parse(localStorage.getItem(SAVE));}catch(e){}
+  if(!s||typeof s!=='object'||!Array.isArray(s.done)) s={done:[]};
+  if(s.sound===undefined) s.sound=true;
+  if(!s.team) s.team=null;
+  if(!Array.isArray(s.unlocked)) s.unlocked=[];
+  if(s.unlockAll===undefined) s.unlockAll=false;
+  return s;
+}
+function save(){ try{localStorage.setItem(SAVE,JSON.stringify(ST));}catch(e){} }
+function litStars(){ const n=totalLit(); const set=new Set(); for(let i=0;i<n;i++) set.add(STAR_FILL[i]); EXTRA.forEach(x=>set.add(x)); return set; }
+
+/* --------------------------- AUDIO --------------------------- */
+let AC=null,master=null,reverb=null;
+function audioOn(){ if(AC||!ST.sound)return; try{
+  AC=new (window.AudioContext||window.webkitAudioContext)();
+  master=AC.createGain();master.gain.value=0.9;master.connect(AC.destination);
+  reverb=AC.createGain();const conv=AC.createConvolver();
+  const len=Math.floor(AC.sampleRate*2.6),ir=AC.createBuffer(2,len,AC.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.7);}
+  conv.buffer=ir;const rg=AC.createGain();rg.gain.value=0.8;reverb.connect(conv);conv.connect(rg);rg.connect(master);
+}catch(e){} }
+const T=()=>AC.currentTime;
+function nbuf(d){const n=Math.floor(AC.sampleRate*d),b=AC.createBuffer(1,n,AC.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=Math.random()*2-1;return b;}
+function tap(){ if(!AC||!ST.sound)return;const t=T();const o=AC.createOscillator();o.type='sine';
+  o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(110,t+0.08);
+  const g=AC.createGain();g.gain.value=0;g.gain.linearRampToValueAtTime(0.18,t+0.005);g.gain.exponentialRampToValueAtTime(0.001,t+0.12);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+0.13);}
+function scanTick(){ if(!AC||!ST.sound)return;const t=T();const s=AC.createBufferSource();s.buffer=nbuf(0.06);
+  const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1200+Math.random()*1400;bp.Q.value=6;
+  const g=AC.createGain();g.gain.value=0;g.gain.linearRampToValueAtTime(0.05,t+0.005);g.gain.exponentialRampToValueAtTime(0.001,t+0.06);
+  s.connect(bp);bp.connect(g);g.connect(master);s.start(t);s.stop(t+0.07);}
+function found(){ if(!AC||!ST.sound)return;const t=T();[523.25,659.25].forEach((f,i)=>{const o=AC.createOscillator();o.type='sine';o.frequency.value=f;
+  const g=AC.createGain();g.gain.value=0;const tt=t+i*0.05;g.gain.linearRampToValueAtTime(0.09,tt+0.02);g.gain.exponentialRampToValueAtTime(0.001,tt+0.5);
+  o.connect(g);g.connect(master);const w=AC.createGain();w.gain.value=0.6;g.connect(w);w.connect(reverb);o.start(tt);o.stop(tt+0.55);});}
+/* the emotional payoff: a star is rekindled — warm, rising, reverberant (inverse of the death sound) */
+function reconstructTone(){ if(!AC||!ST.sound)return;const t=T();
+  [261.63,329.63,392.00,523.25].forEach((f,i)=>{const o=AC.createOscillator();o.type='sine';
+    o.frequency.setValueAtTime(f*0.5,t);o.frequency.exponentialRampToValueAtTime(f,t+1.4);
+    const g=AC.createGain();g.gain.value=0;const tt=t+i*0.16;
+    g.gain.linearRampToValueAtTime(0.10,tt+0.5);g.gain.exponentialRampToValueAtTime(0.0006,tt+2.6);
+    const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(500,t);lp.frequency.exponentialRampToValueAtTime(3000,t+1.6);
+    o.connect(lp);lp.connect(g);g.connect(master);const w=AC.createGain();w.gain.value=0.9;g.connect(w);w.connect(reverb);
+    o.start(tt);o.stop(tt+2.7);});}
+function bootTone(){ if(!AC||!ST.sound)return;const t=T();const o=AC.createOscillator();o.type='sine';o.frequency.value=110;
+  const g=AC.createGain();g.gain.value=0;g.gain.linearRampToValueAtTime(0.08,t+0.6);g.gain.exponentialRampToValueAtTime(0.001,t+2.2);
+  o.connect(g);g.connect(master);const w=AC.createGain();w.gain.value=0.6;g.connect(w);w.connect(reverb);o.start(t);o.stop(t+2.3);}
+function spendSfx(){ if(!AC||!ST.sound)return;const t=T();const o=AC.createOscillator();o.type='sine';
+  o.frequency.setValueAtTime(300,t);o.frequency.exponentialRampToValueAtTime(85,t+0.24);
+  const g=AC.createGain();g.gain.value=0;g.gain.linearRampToValueAtTime(0.16,t+0.01);g.gain.exponentialRampToValueAtTime(0.001,t+0.28);
+  o.connect(g);g.connect(master);const w=AC.createGain();w.gain.value=0.4;g.connect(w);w.connect(reverb);o.start(t);o.stop(t+0.3);}
+
+/* --------------------------- BACKGROUND CANVAS --------------------------- */
+const bg=document.getElementById('bg'),bx=bg.getContext('2d');
+let BW,BH,dust=[],links=[];
+function bgResize(){const d=Math.min(window.devicePixelRatio||1,2);BW=window.innerWidth;BH=window.innerHeight;
+  bg.width=BW*d;bg.height=BH*d;bx.setTransform(d,0,0,d,0,0);
+  dust=[];const n=Math.round(BW*BH/26000);
+  for(let i=0;i<n;i++)dust.push({x:Math.random()*BW,y:Math.random()*BH,r:Math.random()*1.4+0.3,
+    b:Math.random()*0.4+0.08,tw:Math.random()*6.28,sp:Math.random()*1.1+0.3,
+    vx:(Math.random()-0.5)*0.12,vy:(Math.random()-0.5)*0.12});
+}
+window.addEventListener('resize',bgResize);
+function bgLoop(now){const t=now/1000;
+  bx.clearRect(0,0,BW,BH);
+  const g=bx.createRadialGradient(BW/2,BH*0.35,0,BW/2,BH*0.35,Math.max(BW,BH)*0.8);
+  g.addColorStop(0,'#0a1024');g.addColorStop(1,'#04060c');bx.fillStyle=g;bx.fillRect(0,0,BW,BH);
+  // faint links between near dust
+  for(let i=0;i<dust.length;i++){const a=dust[i];a.x+=a.vx;a.y+=a.vy;
+    if(a.x<0)a.x=BW;if(a.x>BW)a.x=0;if(a.y<0)a.y=BH;if(a.y>BH)a.y=0;a.tw+=0.016*a.sp;
+    for(let j=i+1;j<dust.length;j++){const b=dust[j];const dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy;
+      if(d2<9000){bx.strokeStyle=`rgba(58,108,255,${0.05*(1-d2/9000)})`;bx.lineWidth=1;
+        bx.beginPath();bx.moveTo(a.x,a.y);bx.lineTo(b.x,b.y);bx.stroke();}}}
+  for(const p of dust){const al=p.b+Math.sin(p.tw)*0.2;bx.globalAlpha=Math.max(0,al);
+    bx.fillStyle='#9fb4e6';bx.beginPath();bx.arc(p.x,p.y,p.r,0,6.3);bx.fill();}
+  bx.globalAlpha=1;requestAnimationFrame(bgLoop);
+}
+
+/* --------------------------- RING CANVAS (HUD) --------------------------- */
+const ringCv=document.getElementById('ringCv'),rx=ringCv.getContext('2d');
+let ringBurst=[],ringPulse={};   // ringPulse[index]=t (0..1 for ignite anim)
+function star5(c,x,y,o,alpha,color){const inner=o*0.42;c.save();c.translate(x,y);c.rotate(-1.5708);
+  c.beginPath();for(let i=0;i<10;i++){const rad=(i%2===0)?o:inner;const a=i*Math.PI/5;c.lineTo(Math.cos(a)*rad,Math.sin(a)*rad);}
+  c.closePath();c.fillStyle=color;c.shadowColor=color;c.shadowBlur=o*1.6*alpha;c.globalAlpha=alpha;c.fill();c.restore();}
+function drawRing(now){
+  rx.clearRect(0,0,148,148);const cx=74,cy=74,R=50,lit=litStars();
+  for(let i=0;i<12;i++){const a=-Math.PI/2+i*(Math.PI*2/12);const x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R;
+    let on=lit.has(i);let p=ringPulse[i];
+    if(on){let alpha=0.95;if(p!=null){alpha=0.4+p*0.6;if(Math.random()>0.3+p*0.7)alpha*=0.4;}
+      const tw=0.85+Math.sin(now/500+i)*0.15;star5(rx,x,y,11,alpha*tw,'#ffd24a');}
+    else{rx.globalAlpha=0.5;rx.fillStyle='#39425f';rx.beginPath();rx.arc(x,y,2.4,0,6.3);rx.fill();rx.globalAlpha=1;}
+  }
+  // burst particles (dust gathering into the new star)
+  for(let i=ringBurst.length-1;i>=0;i--){const b=ringBurst[i];b.t+=0.025;
+    const e=1-b.t;if(e<=0){ringBurst.splice(i,1);continue;}
+    const x=b.x+(b.tx-b.x)*(1-e*e),y=b.y+(b.ty-b.y)*(1-e*e);
+    rx.globalAlpha=Math.min(1,b.t*2)*0.9;rx.fillStyle='#ffe9a8';rx.shadowColor='#ffd24a';rx.shadowBlur=6;
+    rx.beginPath();rx.arc(x,y,1.6,0,6.3);rx.fill();}
+  rx.globalAlpha=1;rx.shadowBlur=0;
+  // advance ignite pulses
+  for(const k in ringPulse){ringPulse[k]+=0.012;if(ringPulse[k]>=1)delete ringPulse[k];}
+  requestAnimationFrame(drawRing);
+}
+function igniteStarInRing(idx){
+  const cx=74,cy=74,R=50,a=-Math.PI/2+idx*(Math.PI*2/12);const x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R;
+  ringPulse[idx]=0.0;
+  for(let i=0;i<22;i++){const ang=Math.random()*6.28,d=30+Math.random()*40;
+    ringBurst.push({x:x+Math.cos(ang)*d,y:y+Math.sin(ang)*d,tx:x,ty:y,t:0});}
+}
+
+/* --------------------------- RECON OVERLAY CANVAS --------------------------- */
+const reconCv=document.getElementById('reconCv'),cxr=reconCv.getContext('2d');
+let reconState=null;
+function reconLoop(now){
+  if(!reconState){requestAnimationFrame(reconLoop);return;}
+  const C=300,ctx=cxr;ctx.clearRect(0,0,600,600);ctx.save();ctx.scale(2,2);
+  const cx=C,cy=C,R=160;reconState.t+=0.016;
+  for(let i=0;i<12;i++){const a=-Math.PI/2+i*(Math.PI*2/12);const x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R;
+    const wasLit=reconState.before.has(i);const isTarget=(i===reconState.target);
+    if(wasLit){star5(ctx,x,y,20,0.9,'#ffd24a');}
+    else if(isTarget){const p=Math.min(1,reconState.t/1.6);let al=p;if(p<1&&Math.random()>0.35+p*0.65)al*=0.3;
+      star5(ctx,x,y,20*(0.6+p*0.4),al,'#ffd24a');}
+    else{ctx.globalAlpha=0.5;ctx.fillStyle='#39425f';ctx.beginPath();ctx.arc(x,y,4,0,6.3);ctx.fill();ctx.globalAlpha=1;}
+  }
+  // gathering particles toward target
+  const a=-Math.PI/2+reconState.target*(Math.PI*2/12);const tx=cx+Math.cos(a)*R,ty=cy+Math.sin(a)*R;
+  for(let i=reconState.p.length-1;i>=0;i--){const b=reconState.p[i];b.t+=0.012;const e=1-b.t;if(e<=0){reconState.p.splice(i,1);continue;}
+    const x=b.x+(tx-b.x)*(1-e*e),y=b.y+(ty-b.y)*(1-e*e);
+    ctx.globalAlpha=Math.min(1,b.t*2)*0.8;ctx.fillStyle='#ffe9a8';ctx.shadowColor='#ffd24a';ctx.shadowBlur=10;
+    ctx.beginPath();ctx.arc(x,y,3,0,6.3);ctx.fill();}
+  ctx.globalAlpha=1;ctx.shadowBlur=0;ctx.restore();requestAnimationFrame(reconLoop);
+}
+function spawnGather(targetIdx){
+  const C=300,R=160,a=-Math.PI/2+targetIdx*(Math.PI*2/12);const tx=C+Math.cos(a)*R,ty=C+Math.sin(a)*R;
+  const arr=[];
+  for(let i=0;i<46;i++){const ang=Math.random()*6.28,d=120+Math.random()*150;
+    arr.push({x:tx+Math.cos(ang)*d,y:ty+Math.sin(ang)*d,t:Math.random()*0.2});}
+  return arr;
+}
+
+/* --------------------------- HELPERS --------------------------- */
+const view=document.getElementById('view');
+const kernN=document.getElementById('kernN'),kernBar=document.getElementById('kernBar');
+function syncHud(){const n=litStars().size;kernN.textContent=n;kernBar.style.width=(n/12*100)+'%';
+  const ht=document.getElementById('hudTeam'); if(ht) ht.textContent = ST.team ? ST.team.name : 'KRISENTEAM';}
+function el(html){const d=document.createElement('div');d.className='view';d.innerHTML=html;return d;}
+function show(node){view.innerHTML='';view.appendChild(node);view.scrollTop=0;}
+
+/* =====================================================================
+   SCREENS
+   ===================================================================== */
+function startApp(){ syncHud(); if(!ST.team) reconnect(); else hub(); }
+
+function reconnect(){
+  const lines=[
+    {t:'> letzte Übertragung … <span class="er">SIGNAL VERLOREN</span>',d:300},
+    {t:'> suche Endgerät <span class="dm">................</span>',d:1100},
+    {t:'> <span class="ok">KRISENTEAM-TERMINAL</span> verbunden',d:1900},
+    {t:'> Standort: <span class="dm">STRASSBURG</span>',d:2500},
+    {t:'> KERN-STATUS: <span class="er">0 / 12 — OFFLINE</span>',d:3200},
+    {t:'> Auftrag: <span class="ok">finde, was verloren ging.</span>',d:4100},
+  ];
+  const node=el(`
+    <div class="eyebrow">EINGEHENDE VERBINDUNG</div>
+    <div class="boot" id="boot"></div>
+    <button class="btn btn-go" id="cont" style="opacity:0;pointer-events:none">Krisenteam verbinden</button>
+  `);
+  show(node);
+  const bootEl=node.querySelector('#boot');
+  lines.forEach(l=>setTimeout(()=>{const r=document.createElement('div');r.className='l';r.innerHTML=l.t;bootEl.appendChild(r);
+    requestAnimationFrame(()=>r.classList.add('show'));scanTick();if(l===lines[2])bootTone();},l.d));
+  setTimeout(()=>{const b=node.querySelector('#cont');b.style.opacity='1';b.style.pointerEvents='auto';},4800);
+  node.querySelector('#cont').addEventListener('click',()=>{tap();connect();});
+}
+
+function hub(){
+  const lit=totalLit();
+  const allDone=ST.done.length>=MISSIONS.length;
+  let mods='';
+  MISSIONS.forEach((m,i)=>{
+    const done=ST.done.includes(i);
+    const ready=!done && (i===ST.done.length || ST.unlockAll || ST.unlocked.includes(i));
+    const cls=done?'done':(ready?'ready':'locked');
+    const stars=m.fragments.length;
+    const stat=done?`● ${stars} STERNE`:(ready?'▶ BEREIT':'🔒 GESPERRT');
+    mods+=`<div class="module ${cls}" data-i="${i}" ${ready?'data-go="1"':''}>
+      <div class="no">${m.no}</div>
+      <div class="body"><div class="code">${m.code}</div>
+        <div class="sub">${stars} Fragmente · Untersuchung ${m.no}</div></div>
+      <div class="stat">${stat}</div>
+      ${ready?'<div class="arrow">›</div>':''}
+    </div>`;
+  });
+  const head = allDone
+    ? `<div class="eyebrow">SYSTEM · STATUS</div>
+       <div class="bigcode">12/12</div>
+       <div class="lead"><b>Der Kreis ist vollständig.</b> Zwölf Sterne — genau der Kreis vom Anfang. Ihr habt rekonstruiert, was verloren war. Jetzt geht hinein ins <b>Parlament in Straßburg</b> — und seht, wo all das gemacht wird.</div>`
+    : `<div class="eyebrow">MOBILES TERMINAL · KRISENTEAM</div>
+       <div class="bigcode">UNTER&shy;SUCHUNG</div>
+       <div class="lead">Ein Gerät pro Team. <b>Diskutiert, schätzt, entscheidet gemeinsam.</b> Jedes gelöste Modul bringt mehrere Sterne zurück — bis der Kreis vollständig ist.</div>`;
+  const node=el(head + `<div style="margin-top:18px">${mods}</div>`
+    + (allDone?`<button class="btn btn-go" id="finBtn">▶ Abschluss ansehen</button>`:''));
+  show(node);
+  node.querySelectorAll('.module[data-go]').forEach(mod=>{
+    mod.addEventListener('click',()=>{tap();missionTitle(parseInt(mod.dataset.i));});
+  });
+  const fb=node.querySelector('#finBtn'); if(fb) fb.addEventListener('click',()=>{tap();finale();});
+  syncHud();
+}
+
+/* ---- mission: title ---- */
+function missionTitle(i){
+  const m=MISSIONS[i];
+  const node=el(`
+    <div class="center" style="padding-top:6vh">
+      <div class="eyebrow">UNTERSUCHUNG ${m.no}</div>
+      <div class="bigcode gl">${m.code}</div>
+      <div class="spacer"></div>
+      <div class="hint">› Modul wird geladen …</div>
+    </div>
+    <button class="btn btn-go" id="open">Akte öffnen</button>
+  `);
+  show(node);
+  node.querySelector('#open').addEventListener('click',()=>{tap();missionIntro(i);});
+}
+
+/* ---- mission: Ausgangslage + Ressourcen ---- */
+function missionIntro(i){
+  const m=MISSIONS[i];
+  const chips=m.res.map(r=>`<div class="r"><span class="ri">${r.icon}</span> <b>${r.start}</b>${r.suffix} <span class="rl">${r.label}</span></div>`).join('');
+  const node=el(`
+    <div class="eyebrow">UNTERSUCHUNG ${m.no} · ${m.code}</div>
+    <div class="card situ">
+      <div class="tag">AUSGANGSLAGE</div>
+      <div class="scenario">${m.intro.lage}</div>
+      <div class="ask" style="font-size:clamp(16px,4.4vw,20px)">${m.intro.ziel}</div>
+      <div class="resbar big">${chips}</div>
+    </div>
+    <div class="hint">Jede Entscheidung kostet etwas — und ihr könnt sie nicht zurücknehmen. Diskutiert im Team, dann wählt.</div>
+    <button class="btn btn-go" id="start">Einsatz beginnen</button>
+    <button class="btn btn-ghost" id="back">← Zurück</button>
+  `);
+  show(node);
+  const state={res:Object.fromEntries(m.res.map(r=>[r.key,r.start])),flags:[],beat:0};
+  node.querySelector('#start').addEventListener('click',()=>{tap();missionBeat(i,state);});
+  node.querySelector('#back').addEventListener('click',()=>{tap();hub();});
+}
+
+/* ---- resource bar ---- */
+function resBar(m,state,changed){
+  return `<div class="resbar">`+m.res.map(r=>{
+    const v=state.res[r.key], low=v<=r.warn, ch=changed&&changed[r.key]!=null;
+    return `<div class="r${low?' low':''}${ch?' bump':''}"><span class="ri">${r.icon}</span> <b>${v}</b>${r.suffix} <span class="rl">${r.label}</span>${ch?`<span class="dl${changed[r.key]>0?' up':''}">${changed[r.key]>0?'+':''}${changed[r.key]}</span>`:''}</div>`;
+  }).join('')+`</div>`;
+}
+
+/* ---- mission: Entscheidung ---- */
+function missionBeat(i,state){
+  const m=MISSIONS[i], b=m.beats[state.beat];
+  const choices=b.choices.map((c,ci)=>{
+    const cp=Object.entries(c.cost||{}).map(([k,v])=>{const r=m.res.find(x=>x.key===k);
+      return `<span class="cc${v>0?' gain':''}">${v>0?'+':''}${v}${r&&r.suffix?r.suffix:''}</span>`;}).join('');
+    return `<button class="choice" data-c="${ci}"><div class="cl">${c.l}</div>${c.d?`<div class="cd">${c.d}</div>`:''}<div class="costs">${cp||'<span class="cc free">ohne direkte Kosten</span>'}</div></button>`;
+  }).join('');
+  const node=el(`
+    <div class="eyebrow">UNTERSUCHUNG ${m.no} · ${m.code} · ENTSCHEIDUNG ${state.beat+1}/${m.beats.length}</div>
+    ${resBar(m,state)}
+    <div class="card situ"><div class="scenario">${b.t}</div></div>
+    <div>${choices}</div>
+  `);
+  show(node);
+  node.querySelectorAll('.choice').forEach(btn=>btn.addEventListener('click',()=>{
+    tap();missionConseq(i,state,b.choices[parseInt(btn.dataset.c)]);
+  }));
+}
+
+/* ---- mission: Konsequenz ---- */
+function missionConseq(i,state,c){
+  const m=MISSIONS[i], changed={};
+  for(const k in (c.cost||{})){ state.res[k]=(state.res[k]||0)+c.cost[k]; changed[k]=c.cost[k]; }
+  (c.flags||[]).forEach(f=>state.flags.push(f));
+  if(Object.values(c.cost||{}).some(v=>v<0)) spendSfx();
+  const last=(state.beat>=m.beats.length-1)||c.end;
+  const node=el(`
+    <div class="eyebrow">UNTERSUCHUNG ${m.no} · ${m.code} · FOLGE</div>
+    ${resBar(m,state,changed)}
+    <div class="card conseq"><div class="tag">KONSEQUENZ</div><div class="scenario">${c.out}</div></div>
+    <button class="btn btn-go" id="next">${last?'Lage auswerten':'Weiter'}</button>
+  `);
+  show(node);
+  node.querySelector('#next').addEventListener('click',()=>{tap();
+    if(last) missionDebrief(i,state); else { state.beat++; missionBeat(i,state); }
+  });
+}
+
+/* ---- mission: Bilanz (Scheitern möglich) ---- */
+function missionDebrief(i,state){
+  const m=MISSIONS[i];
+  if(m.settle) for(const f in m.settle){ if(state.flags.includes(f)) for(const k in m.settle[f]) state.res[k]=(state.res[k]||0)+m.settle[f][k]; }
+  const v=state.res[m.outcome.evalKey];
+  let tier=m.outcome.tiers.find(t=>v>=t.min)||m.outcome.tiers[m.outcome.tiers.length-1];
+  if(state.flags.includes('aufgegeben')) tier=m.outcome.tiers[m.outcome.tiers.length-1];
+  const bad=tier.tone==='bad';
+  const notes=(m.flagNotes?state.flags.filter((f,idx)=>m.flagNotes[f]&&state.flags.indexOf(f)===idx)
+    .map(f=>`<div class="frag off"><div class="dot"></div><div class="nm" style="white-space:normal">${m.flagNotes[f]}</div></div>`):[]).join('');
+  const node=el(`
+    <div class="eyebrow">UNTERSUCHUNG ${m.no} · ${m.code} · BILANZ</div>
+    ${resBar(m,state)}
+    <div class="card outcome ${bad?'bad':'ok'}">
+      <div class="st">${bad?'EINSATZ GESCHEITERT':'EINSATZ ÜBERSTANDEN'}</div>
+      <div class="ot">${tier.title}</div>
+      <div class="oln">${tier.text}</div>
+    </div>
+    ${notes?`<div class="card frags"><div class="h">WAS HÄNGEN BLIEB</div>${notes}</div>`:''}
+    <button class="btn btn-go" id="next">Weiter</button>
+  `);
+  show(node);
+  if(bad) spendSfx();
+  node.querySelector('#next').addEventListener('click',()=>{tap();missionReflect(i);});
+}
+
+/* ---- mission: Erkenntnis (Team formuliert selbst) ---- */
+function missionReflect(i){
+  const m=MISSIONS[i];
+  const node=el(`
+    <div class="eyebrow">UNTERSUCHUNG ${m.no} · ${m.code} · TEAM-PROTOKOLL</div>
+    <div class="card">
+      <div class="scenario" style="font-size:clamp(17px,4.8vw,22px)">${m.reflectQ}</div>
+      <div class="inputrow">
+        <input id="rin" type="text" autocomplete="off" autocorrect="off" placeholder="Eure Antwort …" maxlength="90" enterkeyhint="done">
+        <button class="addbtn" id="rok" aria-label="Weiter">→</button>
+      </div>
+      <div class="hint">Diskutiert kurz, einigt euch — dann legt das System das Fragment frei.</div>
+    </div>
+    <button class="btn btn-ghost" id="skip">Überspringen</button>
+  `);
+  show(node);
+  const go=()=>{ const val=node.querySelector('#rin').value.trim(); tap(); missionReveal(i,val); };
+  node.querySelector('#rok').addEventListener('click',go);
+  node.querySelector('#rin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go();}});
+  node.querySelector('#skip').addEventListener('click',()=>{tap();missionReveal(i,'');});
+}
+
+/* ---- mission: Reveal + Sterne ---- */
+function missionReveal(i,answer){
+  const m=MISSIONS[i], n=m.fragments.length;
+  const echo=answer?`<div class="card"><div class="tag">EURE ANALYSE</div><div class="scenario" style="font-size:18px">„${answer.replace(/</g,'&lt;')}"</div></div>`:'';
+  const fragCards=m.fragments.map((f,k)=>`
+    <div class="card reveal" style="animation-delay:${k*0.12}s">
+      <div class="st">FRAGMENT ${k+1} / ${n} · ${m.status}</div>
+      <div class="pt">${f.title}</div>
+      <div class="ln">${f.line}</div>
+      <div class="found">${f.title} · GEFUNDEN</div>
+    </div>`).join('');
+  const node=el(`
+    <div class="eyebrow">UNTERSUCHUNG ${m.no} · ${m.code} · ERKENNTNIS</div>
+    ${echo}
+    <div class="card"><div class="scenario">${m.erkenntnis}</div></div>
+    <div class="reveal-count">+${n} ${n>1?'FRAGMENTE':'FRAGMENT'} FREIGELEGT</div>
+    ${fragCards}
+    <button class="btn btn-go" id="rec">${n>1?'Sterne rekonstruieren ★':'Stern rekonstruieren ★'}</button>
+  `);
+  show(node);
+  found();
+  node.querySelector('#rec').addEventListener('click',()=>{tap();doReconstruct(i);});
+}
+
+/* ---- reconstruct: light this mission's stars one by one, then advance ---- */
+function doReconstruct(i){
+  const m=MISSIONS[i], targets=missionStars(i);
+  const overlay=document.getElementById('recon'), msg=document.getElementById('reconMsg');
+  overlay.classList.add('on'); msg.classList.remove('show'); msg.textContent='';
+  reconState={t:0,target:targets[0],before:new Set(litStars()),p:[]};
+  let k=0;
+  (function lightNext(){
+    if(k>=targets.length){
+      if(!ST.done.includes(i)){ ST.done.push(i); ST.kern=totalLit(); save(); }
+      EXTRA.clear(); syncHud();
+      const done=totalLit();
+      msg.textContent = done>=12 ? 'KERN 12 / 12 · KREIS VOLLSTÄNDIG' : `KERN ${done} / 12 · WIEDERHERGESTELLT`;
+      msg.classList.add('show');
+      setTimeout(()=>{ overlay.classList.remove('on'); reconState=null; if(done>=12) finale(); else hub(); }, 2400);
+      return;
+    }
+    const tgt=targets[k];
+    reconState.target=tgt; reconState.t=0; reconState.p=spawnGather(tgt);
+    EXTRA.add(tgt); igniteStarInRing(tgt); reconstructTone(); syncHud();
+    msg.textContent = m.fragments[k].title; msg.classList.add('show');
+    k++;
+    setTimeout(()=>{ reconState.before.add(tgt); lightNext(); }, 1750);
+  })();
+}
+
+/* ===================================================================
+   QR-CODE GENERATOR (byte mode, ECC level M, versions 1..10)
+   Selbst enthalten, offline. Kompakte Portierung des Standardalgorithmus.
+   =================================================================== */
+function makeQr(text){
+  const ECC_CW   =[-1,10,16,26,18,24,16,18,22,22,26];   // ECC-Codewörter/Block, Level M, v1..10
+  const ECC_BLK  =[-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];   // Blöcke, Level M, v1..10
+  const utf8=unescape(encodeURIComponent(text)); const bytes=[]; for(let i=0;i<utf8.length;i++) bytes.push(utf8.charCodeAt(i)&0xFF);
+  function rawModules(v){ let r=(16*v+128)*v+64; if(v>=2){const n=Math.floor(v/7)+2; r-=(25*n-10)*n-55; if(v>=7)r-=36;} return r; }
+  function dataCwOf(v){ return Math.floor(rawModules(v)/8)-ECC_CW[v]*ECC_BLK[v]; }
+  let ver=1; while(ver<10){ const cc=ver<10?8:16; if(4+cc+bytes.length*8 <= dataCwOf(ver)*8) break; ver++; }
+  const size=ver*4+17, dataCw=dataCwOf(ver);
+  // bit stream
+  const bb=[]; const put=(val,len)=>{ for(let i=len-1;i>=0;i--) bb.push((val>>>i)&1); };
+  put(4,4); put(bytes.length, ver<10?8:16); for(const b of bytes) put(b,8);
+  const cap=dataCw*8; for(let i=0;i<4 && bb.length<cap;i++) bb.push(0);
+  while(bb.length%8!==0) bb.push(0);
+  const dataBytes=[]; for(let i=0;i<bb.length;i+=8){ let b=0; for(let j=0;j<8;j++) b=(b<<1)|bb[i+j]; dataBytes.push(b); }
+  for(let i=0; dataBytes.length<dataCw; i++) dataBytes.push(i%2?0x11:0xEC);
+  // Reed-Solomon
+  function gmul(x,y){ let z=0; for(let i=7;i>=0;i--){ z=(z<<1)^(((z>>>7)&1)*0x11D); z^=(((y>>>i)&1)*x); } return z&0xFF; }
+  function rsDiv(deg){ const r=new Array(deg).fill(0); r[deg-1]=1; let root=1;
+    for(let i=0;i<deg;i++){ for(let j=0;j<r.length;j++){ r[j]=gmul(r[j],root); if(j+1<r.length) r[j]^=r[j+1]; } root=gmul(root,2);} return r; }
+  function rsRem(data,div){ const r=new Array(div.length).fill(0);
+    for(const b of data){ const f=b^r.shift(); r.push(0); for(let i=0;i<r.length;i++) r[i]^=gmul(div[i],f);} return r; }
+  const nb=ECC_BLK[ver], el=ECC_CW[ver], shortLen=Math.floor(dataCw/nb), numLong=dataCw%nb, div=rsDiv(el);
+  const bData=[], bEcc=[]; let k=0;
+  for(let i=0;i<nb;i++){ const len=shortLen+(i>=nb-numLong?1:0); const d=dataBytes.slice(k,k+len); k+=len; bData.push(d); bEcc.push(rsRem(d,div)); }
+  const codewords=[]; const maxD=shortLen+(numLong>0?1:0);
+  for(let i=0;i<maxD;i++) for(let b=0;b<nb;b++) if(i<bData[b].length) codewords.push(bData[b][i]);
+  for(let i=0;i<el;i++) for(let b=0;b<nb;b++) codewords.push(bEcc[b][i]);
+  // matrix
+  const M=[],F=[]; for(let i=0;i<size;i++){ M.push(new Array(size).fill(false)); F.push(new Array(size).fill(false)); }
+  const sf=(x,y,v)=>{ if(x>=0&&x<size&&y>=0&&y<size){ M[y][x]=v; F[y][x]=true; } };
+  const gb=(v,i)=>((v>>>i)&1)!==0;
+  for(let i=0;i<size;i++){ sf(6,i,i%2===0); sf(i,6,i%2===0); }
+  function finder(cx,cy){ for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){ const d=Math.max(Math.abs(dx),Math.abs(dy)); sf(cx+dx,cy+dy, d!==2&&d!==4); } }
+  finder(3,3); finder(size-4,3); finder(3,size-4);
+  function alignPos(v){ if(v===1) return []; const n=Math.floor(v/7)+2; const step=Math.ceil((size-13)/(2*n-2))*2; const res=[6]; for(let pos=size-7; res.length<n; pos-=step) res.splice(1,0,pos); return res; }
+  const al=alignPos(ver);
+  for(let i=0;i<al.length;i++)for(let j=0;j<al.length;j++){ if((i===0&&j===0)||(i===0&&j===al.length-1)||(i===al.length-1&&j===0)) continue;
+    for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++) sf(al[i]+dx,al[j]+dy, Math.max(Math.abs(dx),Math.abs(dy))!==1); }
+  function drawFormat(mask){ let d=mask; let r=d; for(let i=0;i<10;i++) r=(r<<1)^((r>>>9)*0x537); const bits=((d<<10)|r)^0x5412;
+    for(let i=0;i<=5;i++) sf(8,i,gb(bits,i)); sf(8,7,gb(bits,6)); sf(8,8,gb(bits,7)); sf(7,8,gb(bits,8));
+    for(let i=9;i<15;i++) sf(14-i,8,gb(bits,i));
+    for(let i=0;i<8;i++) sf(size-1-i,8,gb(bits,i)); for(let i=8;i<15;i++) sf(8,size-15+i,gb(bits,i)); sf(8,size-8,true); }
+  function drawVersion(){ if(ver<7) return; let r=ver; for(let i=0;i<12;i++) r=(r<<1)^((r>>>11)*0x1F25); const bits=(ver<<12)|r;
+    for(let i=0;i<18;i++){ const bit=gb(bits,i), a=size-11+i%3, b=Math.floor(i/3); sf(a,b,bit); sf(b,a,bit); } }
+  drawFormat(0); drawVersion();
+  // place codewords (zigzag)
+  let bi=0;
+  for(let right=size-1; right>=1; right-=2){ if(right===6) right=5;
+    for(let v=0;v<size;v++) for(let j=0;j<2;j++){ const x=right-j, up=((right+1)&2)===0, y=up?size-1-v:v;
+      if(!F[y][x]){ M[y][x]= bi<codewords.length*8 ? gb(codewords[bi>>>3], 7-(bi&7)) : false; bi++; } } }
+  // masking with penalty
+  function mfn(m,x,y){ switch(m){case 0:return (x+y)%2===0;case 1:return y%2===0;case 2:return x%3===0;case 3:return (x+y)%3===0;
+    case 4:return (Math.floor(x/3)+Math.floor(y/2))%2===0;case 5:return (x*y)%2+(x*y)%3===0;case 6:return ((x*y)%2+(x*y)%3)%2===0;default:return ((x+y)%2+(x*y)%3)%2===0;} }
+  function penalty(){ let p=0;
+    for(let y=0;y<size;y++){ let run=1; for(let x=1;x<size;x++){ if(M[y][x]===M[y][x-1]){run++; if(run===5)p+=3; else if(run>5)p++;} else run=1; } }
+    for(let x=0;x<size;x++){ let run=1; for(let y=1;y<size;y++){ if(M[y][x]===M[y-1][x]){run++; if(run===5)p+=3; else if(run>5)p++;} else run=1; } }
+    for(let y=0;y<size-1;y++)for(let x=0;x<size-1;x++){ const c=M[y][x]; if(c===M[y][x+1]&&c===M[y+1][x]&&c===M[y+1][x+1]) p+=3; }
+    let dark=0; for(let y=0;y<size;y++)for(let x=0;x<size;x++) if(M[y][x]) dark++;
+    const tot=size*size; const ratio=dark*100/tot; p+= Math.floor(Math.abs(ratio-50)/5)*10;
+    return p; }
+  let best=-1, bestP=1e9;
+  for(let m=0;m<8;m++){
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++) if(!F[y][x] && mfn(m,x,y)) M[y][x]=!M[y][x];
+    drawFormat(m); const p=penalty();
+    if(p<bestP){bestP=p;best=m;}
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++) if(!F[y][x] && mfn(m,x,y)) M[y][x]=!M[y][x]; // undo
+  }
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++) if(!F[y][x] && mfn(best,x,y)) M[y][x]=!M[y][x];
+  drawFormat(best);
+  return { size, get:(x,y)=>M[y][x] };
+}
+function renderQr(canvas, text){
+  const qr=makeQr(text), n=qr.size, quiet=4, total=n+quiet*2, S=canvas.width;
+  const ctx=canvas.getContext('2d'); const px=Math.floor(S/total); const off=Math.floor((S-px*total)/2);
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,S,S); ctx.fillStyle='#0a0e18';
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++) if(qr.get(x,y)) ctx.fillRect(off+(x+quiet)*px, off+(y+quiet)*px, px, px);
+}
+
+/* ===================================================================
+   TEAM-ONBOARDING / VERBINDEN
+   =================================================================== */
+function teamCount(){ let n=parseInt(new URLSearchParams(location.search).get('teams'),10); if(isNaN(n)) n=10; return Math.max(8,Math.min(13,n)); }
+function setTeamCount(n){ n=Math.max(8,Math.min(13,n)); try{ const u=new URL(location.href); u.searchParams.set('teams',n); history.replaceState(null,'',u.toString()); }catch(e){} connect(); }
+function connect(){
+  const url=location.href, N=teamCount(), fileMode=location.protocol==='file:';
+  let grid=''; for(let i=1;i<=N;i++){ const lbl='Team '+String(i).padStart(2,'0'); grid+=`<button class="teambtn" data-team="${lbl}">${lbl}</button>`; }
+  const node=el(`
+    <div class="eyebrow">KRISENTEAM VERBINDEN</div>
+    <div class="card center">
+      <div class="tag">SICHERE VERBINDUNG</div>
+      <div class="qrwrap">
+        <canvas id="qr" width="430" height="430"></canvas>
+        <div class="qrcap">${fileMode?'Code zum Beitreten':'Scannen, um beizutreten'}</div>
+        <div class="urlbox" id="urlbox">${url.replace(/</g,'&lt;')}</div>
+      </div>
+    </div>
+    <div class="pick-h">Wählt euer Team</div>
+    <div class="teamgrid">${grid}</div>
+    <div class="tcount">
+      <span class="tcl">Anzahl Teams<br><span style="opacity:.7">nur Lehrkraft · 8–13</span></span>
+      <div class="tcstep"><button class="tcb" data-d="-1" aria-label="weniger">–</button><b id="tcn">${N}</b><button class="tcb" data-d="1" aria-label="mehr">+</button></div>
+    </div>
+  `);
+  show(node);
+  try{ renderQr(node.querySelector('#qr'), url); }catch(e){ const q=node.querySelector('#qr'); if(q) q.style.display='none'; }
+  node.querySelectorAll('.teambtn').forEach(b=>b.addEventListener('click',()=>{ tap(); joinTeam(b.dataset.team); }));
+  node.querySelectorAll('.tcb').forEach(b=>b.addEventListener('click',()=>{ tap(); setTeamCount(teamCount()+parseInt(b.dataset.d,10)); }));
+}
+function joinTeam(name){
+  ST.team={name:name, code:''}; save(); syncHud();
+  const v=document.getElementById('view');
+  v.innerHTML=`<div class="view center" style="padding-top:14vh">
+    <div class="eyebrow">VERBINDUNG HERGESTELLT</div>
+    <div class="bigcode" style="font-size:clamp(32px,11vw,58px)">${name.replace(/</g,'&lt;')}</div>
+    <div class="constatus"><span class="ok">✓ Willkommen im Krisenteam</span></div></div>`;
+  bootTone();
+  setTimeout(()=>hub(),1700);
+}
+
+/* ===================================================================
+   LEHRERMODUS (versteckt: 5× auf das Logo tippen)
+   =================================================================== */
+let tapCount=0, tapTimer=null;
+function ringTapped(){ tapCount++; clearTimeout(tapTimer); tapTimer=setTimeout(()=>tapCount=0,1600); if(tapCount>=5){ tapCount=0; openTeacher(); } }
+function openTeacher(){ const ov=document.getElementById('teacher'); ov.innerHTML=teacherHtml(); ov.classList.add('on'); bindTeacher(ov); }
+function closeTeacher(){ document.getElementById('teacher').classList.remove('on'); }
+function teacherHtml(){
+  const lit=totalLit(), name=ST.team?ST.team.name:'—';
+  const next=ST.done.length<MISSIONS.length?MISSIONS[ST.done.length].code:'fertig';
+  let mods='';
+  MISSIONS.forEach((m,i)=>{
+    const done=ST.done.includes(i);
+    const ready=!done && (i===ST.done.length || ST.unlockAll || ST.unlocked.includes(i));
+    const cls=done?'done':(ready?'ready':'locked');
+    const st=done?`● ${m.fragments.length}★ FERTIG`:(ready?'▶ SPIELBAR':'🔒 GESPERRT');
+    mods+=`<div class="tc-m ${cls}"><span class="code">${m.no} ${m.code}</span><span class="st">${st}</span>
+      <span class="tc-btns">
+        <button class="tc-btn" data-a="unlock" data-i="${i}">freischalten</button>
+        <button class="tc-btn warn" data-a="skip" data-i="${i}">überspringen</button>
+        <button class="tc-btn" data-a="reset" data-i="${i}">zurücksetzen</button>
+      </span></div>`;
+  });
+  return `
+    <div class="tc-head"><div class="tc-title">⚙ LEHRMODUS</div><button class="tc-x" data-a="close" aria-label="Schließen">✕</button></div>
+    <div class="tc-stat">
+      <div class="b"><div class="v">${lit}</div><div class="l">Sterne / 12</div></div>
+      <div class="b"><div class="v" style="font-size:18px">${ST.done.length}/5</div><div class="l">Missionen</div></div>
+      <div class="b"><div class="v" style="font-size:15px">${next}</div><div class="l">Aktuell</div></div>
+    </div>
+    <div class="tc-section">Team</div>
+    <div class="tc-m"><span class="code" style="min-width:0;font-size:15px">${name.replace(/</g,'&lt;')}</span>
+      <span class="st">${ST.team&&ST.team.code?('Code '+ST.team.code.replace(/</g,'&lt;')):'kein Code'}</span></div>
+    <div class="tc-section">Missionen steuern</div>
+    ${mods}
+    <div class="tc-section">Notfall</div>
+    <button class="tc-wide tc-btn warn" data-a="unlockall">⚡ Alle Missionen freischalten</button>
+    <button class="tc-wide tc-btn" data-a="finale">▶ Abschluss-Sequenz abspielen</button>
+    <button class="tc-wide tc-btn danger" data-a="teamreset">⟲ Kompletter Team-Reset</button>
+  `;
+}
+function bindTeacher(ov){
+  ov.querySelectorAll('[data-a]').forEach(b=>b.addEventListener('click',()=>{
+    const a=b.dataset.a, i=b.dataset.i!=null?parseInt(b.dataset.i):null; tap();
+    if(a==='close'){ closeTeacher(); return; }
+    if(a==='finale'){ closeTeacher(); finale(); return; }
+    if(a==='teamreset'){ if(window.confirm('Diesen Team-Fortschritt wirklich komplett löschen und neu starten?')){
+        ST={done:[],sound:ST.sound,team:null,unlocked:[],unlockAll:false}; save(); closeTeacher(); syncHud(); startApp(); }
+      return; }
+    if(a==='unlock'){ if(!ST.unlocked.includes(i)) ST.unlocked.push(i); }
+    if(a==='skip'){ if(!ST.done.includes(i)){ ST.done.push(i); ST.done.sort((x,y)=>x-y); } }
+    if(a==='reset'){ ST.done=ST.done.filter(x=>x!==i); ST.unlocked=ST.unlocked.filter(x=>x!==i); }
+    if(a==='unlockall'){ ST.unlockAll=true; }
+    save(); syncHud(); hub();
+    ov.innerHTML=teacherHtml(); bindTeacher(ov);
+  }));
+}
+
+/* ===================================================================
+   PARLAMENTS-FINALE
+   =================================================================== */
+let finRAF=null;
+function finale(){
+  const ov=document.getElementById('finale'); const name=ST.team?ST.team.name:'';
+  ov.innerHTML=`
+    <canvas id="finaleCv"></canvas>
+    <div class="fin-wrap">
+      <div class="fin-line" id="f0">SYSTEM WIEDERHERGESTELLT</div>
+      <div class="fin-line" id="f1">STANDORT ERKANNT</div>
+      <div class="fin-big"  id="f2">STRASSBURG</div>
+      <div class="fin-line" id="f3">QUELLE GEFUNDEN</div>
+      <div class="fin-big"  id="f4">EUROPÄISCHES<br>PARLAMENT</div>
+      <div class="fin-text" id="f5">Ihr habt rekonstruiert,<br>was Europa für euren Alltag bedeutet.<br><br>Jetzt findet heraus,<br><b>wer über diese Dinge entscheidet.</b></div>
+      <div class="fin-cta"  id="f6">Betretet das Parlament</div>
+    </div>
+    <div class="fin-foot" id="ffoot">${name?(name.replace(/</g,'&lt;')+' · '):''}Einsatz abgeschlossen — tippen zum Zurückkehren</div>
+  `;
+  ov.classList.add('on'); startFinaleCanvas();
+  const seq=[['f0',400],['f1',3400],['f2',4600],['f3',7600],['f4',8800],['f5',11800],['f6',16200],['ffoot',17600]];
+  seq.forEach(([id,d])=>setTimeout(()=>{ if(!ov.classList.contains('on'))return; const e=ov.querySelector('#'+id); if(!e)return;
+    e.classList.add('fin-on'); if(id==='f2'||id==='f4') bootTone(); else if(id!=='ffoot'&&id!=='f5'&&id!=='f6') scanTick(); },d));
+  const back=()=>{ ov.classList.remove('on'); stopFinaleCanvas(); hub(); };
+  setTimeout(()=>{ const c=ov.querySelector('#f6'), f=ov.querySelector('#ffoot'); if(c)c.addEventListener('click',back); if(f)f.addEventListener('click',back); },16500);
+}
+function startFinaleCanvas(){
+  const c=document.getElementById('finaleCv'); if(!c)return; const ctx=c.getContext('2d'); let t=0;
+  const d=Math.min(window.devicePixelRatio||1,2); c.width=c.clientWidth*d; c.height=c.clientHeight*d; ctx.setTransform(d,0,0,d,0,0);
+  (function loop(){ const ov=document.getElementById('finale'); if(!ov||!ov.classList.contains('on')){ finRAF=null; return; }
+    const W=c.clientWidth,H=c.clientHeight; ctx.clearRect(0,0,W,H); t+=0.016;
+    const cx=W/2, cy=H*0.40, R=Math.min(W,H)*0.27;
+    for(let i=0;i<12;i++){ const a=-Math.PI/2+i*(Math.PI*2/12), x=cx+Math.cos(a)*R, y=cy+Math.sin(a)*R;
+      const tw=0.8+Math.sin(t*1.4+i)*0.2; star5(ctx,x,y,Math.min(W,H)*0.019,0.9*tw,'#ffd24a'); }
+    finRAF=requestAnimationFrame(loop); })();
+}
+function stopFinaleCanvas(){ if(finRAF){ cancelAnimationFrame(finRAF); finRAF=null; } }
+
+/* --------------------------- BOOT --------------------------- */
+document.getElementById('sound').addEventListener('click',function(){
+  ST.sound=!ST.sound;save();this.textContent=ST.sound?'♪':'♪̶';this.style.color=ST.sound?'var(--mut)':'var(--dim)';
+  this.style.opacity=ST.sound?'1':'0.5';
+  if(ST.sound)audioOn();
+});
+// unlock audio on first touch anywhere
+['pointerdown','touchstart'].forEach(ev=>window.addEventListener(ev,function once(){audioOn();window.removeEventListener(ev,once);},{passive:true}));
+// hidden teacher mode: 5 taps on the logo/ring
+ringCv.addEventListener('click',ringTapped);
+
+bgResize();requestAnimationFrame(bgLoop);requestAnimationFrame(drawRing);requestAnimationFrame(reconLoop);
+syncHud();startApp();
+</script>
+</body>
+</html>
