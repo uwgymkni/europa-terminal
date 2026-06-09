@@ -358,24 +358,24 @@ const MISSIONS = [
     res:[ {key:"zeit",label:"PUFFER",icon:"⏱",start:150,suffix:" MIN",warn:30},
           {key:"geld",label:"KASSE",icon:"€",start:150,suffix:" €",warn:30} ],
     beats:[
-      { t:`<b>Grenze 1.</b> Schlagbaum, 2 km Rückstau — jedes Fahrzeug wird einzeln kontrolliert.`, choices:[
+      { t:`<b>Grenze 1.</b> Ein Schlagbaum (die rot-weiße Schranke am Zollübergang), 2 km Rückstau — jedes Fahrzeug wird einzeln kontrolliert.`, choices:[
         { l:"Brav anstellen", d:"sicher, aber zäh", cost:{zeit:-70}, out:`Ihr steht. Und steht. 70 Minuten eures Puffers — einfach verdampft.` },
         { l:"Umweg über einen kleinen Übergang", d:"riskant, kaum kontrolliert", cost:{zeit:-30}, out:`Schmale Landstraße, niemand hält euch auf. Nur −30 Min. Diesmal Glück gehabt.`, flags:["umweg"] },
         { l:"Den Busfahrer vordrängeln lassen", d:"dreist", cost:{zeit:-100}, out:`Ein Zöllner winkt euch zur Extra-Kontrolle. Koffer raus, alles auf. −100 Min.` },
       ]},
-      { t:`<b>Grenze 2.</b> Kontrolle. <b>Léo</b> aus eurer französischen Partnerklasse hat nur seinen Schülerausweis dabei — der reicht jetzt nicht mehr.`, choices:[
+      { t:`<b>Grenze 2.</b> Kontrolle. <b>Mia</b> aus eurer Klasse hat nur ihren Schülerausweis dabei, keinen Reisepass — der reicht jetzt nicht mehr.`, choices:[
         { l:"Alle warten — die Schule faxt ein Dokument", cost:{zeit:-55}, out:`Fast eine Stunde am Schlagbaum, während ein Fax durchtröpfelt.` },
-        { l:"Léo bleibt allein zurück", d:"spart Zeit …", cost:{zeit:0}, out:`Die Gruppe wird getrennt. Léo verpasst den halben Parlamentsbesuch.`, flags:["getrennt"] },
+        { l:"Mia bleibt allein zurück", d:"spart Zeit …", cost:{zeit:0}, out:`Die Gruppe wird getrennt. Mia verpasst den halben Parlamentsbesuch.`, flags:["getrennt"] },
         { l:"Diskutieren, auf Kulanz hoffen", cost:{zeit:-30}, out:`Zähes Hin und Her. Ausnahmsweise: ja. −30 Min und ein paar Nerven.` },
       ]},
-      { t:`<b>Grenze 3.</b> Kurz vor Straßburg: Mautschranke, und euch fehlt die richtige Vignette für die letzte Strecke.`, choices:[
+      { t:`<b>Grenze 3.</b> Kurz vor Straßburg: eine Mautschranke, und euch fehlt die richtige Vignette (das Maut-Pickerl) für die letzte Strecke.`, choices:[
         { l:"Vignette vor Ort kaufen", d:"−60 € aus der Kasse", cost:{geld:-60}, out:`Teuer. Aber ihr fahrt durch.` },
         { l:"Ohne fahren und hoffen", d:"frech", cost:{}, out:`Ihr kommt durch — der Strafzettel kommt später an die Schule.`, flags:["strafe"] },
         { l:"Langer mautfreier Umweg", d:"kostet Zeit", cost:{zeit:-45}, out:`Über Dörfer und Ampeln. Spart Geld, frisst Zeit: −45 Min.` },
       ]},
     ],
     settle:{ strafe:{geld:-80} },
-    flagNotes:{ getrennt:"Léo hat den halben Parlamentsbesuch an der Grenze verpasst.", strafe:"Der Bußgeldbescheid ging später an die Schule: −80 €.", umweg:"Der Umweg war Glücksache — er hätte auch schiefgehen können." },
+    flagNotes:{ getrennt:"Mia hat den halben Parlamentsbesuch an der Grenze verpasst.", strafe:"Der Bußgeldbescheid ging später an die Schule: −80 €.", umweg:"Der Umweg war Glücksache — er hätte auch schiefgehen können." },
     outcome:{ evalKey:"zeit", tiers:[
       {min:30,  title:"GERADE NOCH",       text:`Ihr erreicht das Parlament fast Punkt 09:00. Geschafft — mit hochrotem Kopf.`},
       {min:1,   title:"IN LETZTER SEKUNDE", text:`Die Führung beginnt schon, als ihr durch die Sicherheitskontrolle hetzt. Knapper geht es nicht.`},
@@ -392,7 +392,7 @@ const MISSIONS = [
 
   /* ===== 02 · SIGNAL ===== */
   { no:"02", code:"SIGNAL",
-    intro:{ lage:`Eure Gruppe hat sich in Straßburg getrennt: zwei am <b>Münster</b>, drei beim <b>Parlament</b>, vier in der <b>Petite France</b>. Plötzlich kommen eure Nachrichten im Klassenchat nicht mehr an.`,
+    intro:{ lage:`Eure Gruppe hat sich in Straßburg getrennt: zwei am <b>Münster</b> (der großen Kathedrale), drei beim <b>Parlament</b>, vier in der <b>Petite France</b> (dem alten Gerberviertel). Plötzlich kommen eure Nachrichten im Klassenchat nicht mehr an.`,
             ziel:`In 30 Minuten müsst ihr alle am Parlament sein. Akku: 45 %. Guthaben: 30 €.` },
     res:[ {key:"guthaben",label:"GUTHABEN",icon:"€",start:30,suffix:" €",warn:8},
           {key:"akku",label:"AKKU",icon:"▮",start:45,suffix:" %",warn:15} ],
@@ -426,7 +426,7 @@ const MISSIONS = [
 
   /* ===== 03 · GELD ===== */
   { no:"03", code:"GELD",
-    intro:{ lage:`Heute Abend wollt ihr in Straßburg gemeinsam essen gehen. Das Restaurant am <b>Quai</b> nimmt nur Franc — ihr habt Euro. Und die <b>Wechselstube schließt in 15 Minuten</b>.`,
+    intro:{ lage:`Heute Abend wollt ihr in Straßburg gemeinsam essen gehen. Das Restaurant am <b>Quai</b> (an der Uferpromenade) nimmt nur Franc, eine fremde Währung — ihr habt nur euer Geld von zu Hause. Und die <b>Wechselstube schließt in 15 Minuten</b>.`,
             ziel:`Hunger habt ihr alle. Und die Uhr läuft.` },
     res:[ {key:"zeit",label:"BIS ZU",icon:"⏱",start:15,suffix:" MIN",warn:4},
           {key:"geld",label:"WERT",icon:"€",start:50,suffix:" €",warn:15} ],
@@ -435,8 +435,8 @@ const MISSIONS = [
         { l:"Anstellen und wechseln", d:"schnell", cost:{zeit:-8,geld:-6}, out:`Gerade noch drangekommen. Aus 50 werden 44 — 6 € futsch, nur fürs Tauschen.` },
         { l:"Zum Geldautomaten zwei Straßen weiter rennen", d:"vielleicht billiger", cost:{zeit:-10,geld:-3}, out:`Hin und zurück gehetzt. Auch der Automat nimmt eine Auslandsgebühr.` },
       ]},
-      { t:`Léo und eine Mitschülerin haben noch <b>andere Währungen</b> und wollen mitkommen.`, choices:[
-        { l:"Alles zusammenlegen, einmal tauschen", cost:{zeit:-4,geld:-4}, out:`Drei Währungen zu einer. Noch mehr Gebühr.` },
+      { t:`<b>Jonas</b> und zwei Freunde von der Partnerschule aus dem Nachbarland haben eine <b>andere Währung</b> und wollen mitessen.`, choices:[
+        { l:"Alles zusammenlegen, einmal tauschen", cost:{zeit:-4,geld:-4}, out:`Mehrere Währungen zu einer. Noch mehr Gebühr.` },
         { l:"Jeder wechselt selbst", cost:{zeit:-7}, out:`Drei Vorgänge, Kopfrechnen — und die Wechselstube wird langsam unruhig.` },
       ]},
       { t:`Im Restaurant: Rechnung 32,50. Der Kellner rechnet zu <b>seinem</b> Kurs um.`, choices:[
@@ -495,12 +495,12 @@ const MISSIONS = [
 
   /* ===== 05 · AUSTAUSCH ===== */
   { no:"05", code:"AUSTAUSCH",
-    intro:{ lage:`Heute sitzen in eurer Gruppe Jugendliche aus <b>Österreich und Deutschland</b> gemeinsam in Straßburg — mit eurer französischen Partnerklasse. Ohne gemeinsames Europa dürfte es dieses Programm <b>morgen nicht mehr geben</b>.`,
+    intro:{ lage:`Heute treffen sich in Straßburg <b>zwei Schulen</b> — eine aus Deutschland, eine aus Österreich. Neue Freundinnen und Freunde aus dem Nachbarland, gemeinsam an einem Tisch. Ohne gemeinsames Europa dürfte es dieses Programm <b>morgen nicht mehr geben</b>.`,
             ziel:`Ihr wollt, dass so etwas weiter möglich ist. Aber wer macht es möglich? Budget: 600 €.` },
     res:[ {key:"geld",label:"BUDGET",icon:"€",start:600,suffix:" €",warn:120},
           {key:"mut",label:"MOTIVATION",icon:"★",start:100,suffix:" %",warn:30} ],
     beats:[
-      { t:`Du willst Léo und seine Klasse nächstes Jahr in Frankreich besuchen — drei Wochen Austausch. Ohne Programm brauchst du <b>Aufenthaltspapiere</b>: 8 Wochen, 90 €.`, choices:[
+      { t:`Du willst <b>Jonas</b> und seine Klasse aus dem Nachbarland nächstes Jahr besuchen — drei Wochen Austausch. Ohne Programm brauchst du <b>Aufenthaltspapiere</b>: 8 Wochen, 90 €.`, choices:[
         { l:"Beantragen und warten", cost:{geld:-90}, out:`90 € und 8 Wochen Bürokratie — für drei Wochen Austausch.` },
         { l:"Heimlich ohne Papiere fahren", d:"riskant", cost:{mut:-10}, out:`Ständig die Angst, zurückgeschickt zu werden.`, flags:["illegal"] },
       ]},
@@ -508,20 +508,20 @@ const MISSIONS = [
         { l:"Risiko eingehen", cost:{mut:-15}, out:`Vielleicht musst du den verpassten Stoff komplett nachholen. Keiner weiß es.` },
         { l:"Teuren Privatlehrer zur Absicherung zahlen", cost:{geld:-180}, out:`Sicherer — aber das Budget blutet.` },
       ]},
-      { t:`Und diese Reise selbst — die Begegnung mit Léos Klasse, der Besuch im <b>Parlament</b> — lief über ein europäisches Jugendprogramm. Ohne Europa: Wer zahlt, wer organisiert das?`, choices:[
+      { t:`Und diese Reise selbst — die Begegnung mit Jonas' Klasse, der Besuch im <b>Parlament</b> — lief über ein europäisches Jugendprogramm. Ohne Europa: Wer zahlt, wer organisiert das?`, choices:[
         { l:"Jede Schule zahlt allein", d:"teuer", cost:{geld:-380}, out:`Ohne Förderung kostet so eine Fahrt ein Vermögen. Die meisten Klassen fahren gar nicht erst los.` },
         { l:"Nur wer es sich leisten kann, fährt mit", cost:{mut:-25}, out:`Die Hälfte eurer Klasse müsste daheimbleiben. Die Gruppe zerfällt.` },
-        { l:"Die Begegnung ganz absagen", d:"aufgeben", cost:{mut:-60}, out:`Aus dem Wiedersehen mit Léo wird nie etwas. Ein Kontakt im Handy, mehr nicht.`, flags:["aufgegeben"], end:true },
+        { l:"Die Begegnung ganz absagen", d:"aufgeben", cost:{mut:-60}, out:`Aus dem Wiedersehen mit Jonas wird nie etwas. Ein Kontakt im Handy, mehr nicht.`, flags:["aufgegeben"], end:true },
       ]},
     ],
-    flagNotes:{ illegal:"Die ganze Zeit mit der Angst, entdeckt zu werden.", aufgegeben:"Aus dem Wiedersehen mit Léos Klasse wurde nie etwas." },
+    flagNotes:{ illegal:"Die ganze Zeit mit der Angst, entdeckt zu werden.", aufgegeben:"Aus dem Wiedersehen mit Jonas' Klasse wurde nie etwas." },
     outcome:{ evalKey:"geld", tiers:[
       {min:1,    title:"ES GEHT — GERADE SO",  text:`Mit letztem Geld und viel Glück klappt es. Aber dein Konto ist leer und alles hing an einem seidenen Faden.`},
       {min:-380, title:"NUR AUF DEM PAPIER",   text:`Rechnerisch geht es sich nicht aus. Der Austausch bleibt eine Idee im Gruppenchat.`},
       {min:-9999,title:"VERSCHOBEN. WIEDER.",  text:`Irgendwann hört ihr auf, davon zu reden. Manche Türen gehen einfach nie auf.`, tone:"bad"},
     ]},
-    reflectQ:`Letzter Eintrag — in einem Satz: <b>Was hätte aus eurer Begegnung mit Léos Klasse ein selbstverständliches Programm gemacht?</b>`,
-    erkenntnis:`Österreicher, Deutsche und Franzosen, gemeinsam in Straßburg — diese Begegnung, der Besuch im Parlament, die ganze Reise: All das gibt es nur, weil Europa Jugendliche zusammenbringt und es bezahlbar macht. Und drinnen im Parlament sitzt jemand, der genau eure Stimme vertritt.`,
+    reflectQ:`Letzter Eintrag — in einem Satz: <b>Was hätte aus eurer Begegnung mit Jonas' Klasse ein selbstverständliches Programm gemacht?</b>`,
+    erkenntnis:`Deutsche und Österreicher, gemeinsam in Straßburg — diese Begegnung, der Besuch im Parlament, die ganze Reise: All das gibt es nur, weil Europa Jugendliche über Grenzen hinweg zusammenbringt und es bezahlbar macht. Und drinnen im Parlament sitzt jemand, der genau eure Stimme vertritt.`,
     status:"LETZTES FRAGMENT",
     fragments:[
       { title:"ERASMUS & AUSTAUSCH",   line:"Lernen und reisen, wo ihr wollt — gefördert." },
